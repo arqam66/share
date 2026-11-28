@@ -201,7 +201,7 @@ No build step — just run:
 node pc/server.js
 ```
 
-Integrity (v1.0.1): `pc/server.js` SHA-256 = `2fd13a7c3c9e155cbf0f8335ac6afe39c48569a59142ffbd3d5ad468ef76fd90`
+Integrity (v1.1.0): `pc/server.js` SHA-256 = `2a31cf0253d9a78ae3cf60a2fcd2c264700f3f64fe28aacb4564148b9c26f85c`
 
 ### Android APK
 
