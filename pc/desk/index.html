@@ -70,7 +70,7 @@
   .doc .ds{position:absolute;left:20px;bottom:18px;font-size:11px;color:#7a8696}
   .face.link{width:300px;background:#11192b;color:#eaf1ff;padding:18px 18px 16px}
   .link .dom{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
-  .link .dom:before{content:"";width:18px;height:18px;border-radius:5px;background:#7b5cff}
+  .link .dom:before{content:"";width:18px;height:18px;border-radius:5px;background:#9b7cff}
   .link .u{margin-top:10px;font-size:12px;color:#9fb0d0;word-break:break-all;max-height:48px;overflow:hidden}
   .link .open{margin-top:14px;font-size:11.5px;color:#7cc7ff}
   .face.note{width:240px;background:#fff8c9;color:#2c2a1d;padding:18px;font:15px/1.45 Georgia,serif;white-space:pre-wrap;max-height:300px}
@@ -88,7 +88,7 @@
   .panel .row{display:flex;gap:8px;margin-top:12px}
   .btn{all:unset;cursor:pointer;padding:7px 12px;border-radius:999px;font-size:12px;font-weight:600;background:rgba(255,255,255,.1);color:#eef1ff}
   .btn:hover{filter:brightness(1.2)}
-  .btn.v{background:#7b5cff}
+  .btn.v{background:#9b7cff}
   .btn.r{background:#e5484d}
   .panel .foot{margin-top:10px;font-size:11px;color:#757b95}
   /* modal */
@@ -98,11 +98,11 @@
   #modal label{display:flex;align-items:center;gap:12px;margin:10px 0;font-size:12.5px;color:#a3a9c2}
   #modal label span{width:90px;text-align:right}
   #modal input,#modal select{flex:1;padding:7px 10px;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:#11131d;color:#fff;font:13px "Segoe UI";outline:none;user-select:text}
-  #modal input:focus{border-color:#7b5cff}
+  #modal input:focus{border-color:#9b7cff}
   #modal .row{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
   #menu{position:absolute;display:none;z-index:100001;min-width:170px;padding:5px;border-radius:10px;background:rgba(24,26,38,.96);border:1px solid rgba(255,255,255,.08);box-shadow:0 20px 40px rgba(0,0,0,.45)}
   #menu div{padding:8px 12px;border-radius:6px;font-size:12.5px;cursor:pointer}
-  #menu div:hover{background:#7b5cff}
+  #menu div:hover{background:#9b7cff}
   #toast{position:absolute;left:50%;bottom:92px;transform:translate(-50%,20px);opacity:0;transition:.35s;padding:9px 16px;border-radius:999px;background:rgba(18,20,34,.92);font-size:12.5px;z-index:100002;pointer-events:none}
   #toast.on{opacity:1;transform:translate(-50%,0)}
 </style>
@@ -190,7 +190,7 @@ function faceHTML(d, src){
   const ext = (d.name.split('.').pop()||'FILE').slice(0,5).toUpperCase();
   return `<div class="face doc"><span class="ext">${esc(ext)}</span><div class="dn">${esc(d.name)}</div>
     <div class="lines"><b style="width:92%"></b><b class="hl" style="width:78%"></b><b style="width:85%"></b><b class="hl" style="width:60%"></b><b style="width:88%"></b><b style="width:70%"></b></div>
-    <div class="ds">${fmtSize(d.size)}</div>${d.file?'':'<div class="prog" style="background:#e7ebf1"><i style="background:#7b5cff"></i></div>'}</div>`;
+    <div class="ds">${fmtSize(d.size)}</div>${d.file?'':'<div class="prog" style="background:#e7ebf1"><i style="background:#9b7cff"></i></div>'}</div>`;
 }
 
 function makeCard(d){

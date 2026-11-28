@@ -140,7 +140,7 @@ const server = http.createServer(async (req, res) => {
 <body style="margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(#1d1550,#2b1b6e 45%,#0f1440);color:#f3f1ff;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box">
 <img src="/static/icon.png" width="110" style="border-radius:26px"><h1 style="margin:6px 0 0;font-size:26px">Send Master</h1>
 <p style="margin:0;opacity:.7;max-width:300px">Tap the button, then open the downloaded file and tap <b>Install</b>.</p>
-<a href="/SendMaster.apk" style="padding:16px 34px;border-radius:999px;background:#7b5cff;color:#fff;text-decoration:none;font-weight:700;font-size:17px">Download app</a></body>`);
+<a href="/SendMaster.apk" style="padding:16px 34px;border-radius:999px;background:#9b7cff;color:#fff;text-decoration:none;font-weight:700;font-size:17px">Download app</a></body>`);
     }
     if (p === '/api/info')return send(res, 200, { app: 'SendMaster', name: PC_NAME, port: PORT, ips: lanIPs() });
     if (p === '/health') return send(res, 200, { status: 'ok', app: 'SendMaster', uptime: process.uptime(), port: PORT });
@@ -159,7 +159,7 @@ const server = http.createServer(async (req, res) => {
     if (p === '/api/announce' && req.method === 'POST') {
       const b = await readJson(req);
       const card = {
-        id: String(b.id || Date.now()), name: safeName(b.name), mime: b.mime || '', size: Number(b.size) || 0,
+        id: String(b.id || Date.now()), name: safeName(b.name), mime: b.mime || '', size: Math.max(0, Number(b.size) || 0),
         kind: kindOf(b.mime, b.name || ''), thumb: typeof b.thumb === 'string' && b.thumb.length < 600000 ? b.thumb : null,
         from: String(b.from || 'Phone').slice(0, 60), ...landingSpot(), scale: 1, ts: Date.now(),
       };
@@ -172,7 +172,7 @@ const server = http.createServer(async (req, res) => {
       const id = String(url.searchParams.get('id') || Date.now());
       const name = safeName(decodeURIComponent(url.searchParams.get('name') || 'file'));
       const mime = url.searchParams.get('mime') || '';
-      const total = Number(req.headers['content-length'] || url.searchParams.get('size') || 0);
+      const total = Math.max(0, Number(req.headers['content-length'] || url.searchParams.get('size') || 0));
       const dest = uniquePath(RECEIVE_DIR, name);
       const tmp = dest + '.part';
       const out = fs.createWriteStream(tmp);
