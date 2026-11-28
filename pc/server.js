@@ -102,6 +102,9 @@ const pending = new Map(); // id -> announced card (before upload completes)
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   const p = url.pathname;
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Referrer-Policy', 'no-referrer');
   try {
     if (req.method === 'OPTIONS') {
       res.writeHead(204, { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST' });
@@ -140,6 +143,7 @@ const server = http.createServer(async (req, res) => {
 <a href="/SendMaster.apk" style="padding:16px 34px;border-radius:999px;background:#7b5cff;color:#fff;text-decoration:none;font-weight:700;font-size:17px">Download app</a></body>`);
     }
     if (p === '/api/info')return send(res, 200, { app: 'SendMaster', name: PC_NAME, port: PORT, ips: lanIPs() });
+    if (p === '/health') return send(res, 200, { status: 'ok', app: 'SendMaster', uptime: process.uptime(), port: PORT });
     if (p === '/api/desk' && req.method === 'GET') return send(res, 200, desk);
     if (p === '/api/desk' && req.method === 'POST') {
       const body = await readJson(req);
@@ -279,6 +283,15 @@ server.on('error', e => {
   if (e.code === 'EADDRINUSE') { console.log('Send Master is already running.'); process.exit(0); }
   throw e;
 });
+function shutdown() {
+  console.log('Send Master shutting down...');
+  try { udp.close(); } catch {}
+  server.close(() => process.exit(0));
+  setTimeout(() => process.exit(0), 2000).unref();
+}
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
+
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`Send Master desk running → http://localhost:${PORT}`);
   console.log(`PC name: ${PC_NAME} | LAN: ${lanIPs().join(', ') || 'none'} | saving to ${RECEIVE_DIR}`);

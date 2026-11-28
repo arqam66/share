@@ -1,0 +1,15 @@
+{
+  "name": "send-master",
+  "version": "1.0.0",
+  "description": "Flick files from your Android phone to your Windows PC over your own Wi-Fi.",
+  "main": "pc/server.js",
+  "scripts": {
+    "start": "node pc/server.js",
+    "test": "python tests/test_desk_ui.py",
+    "test:ui": "python -m pytest tests/ -q"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT"
+}
