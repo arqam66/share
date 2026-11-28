@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds Sony Ka Sender APK with the plain Android SDK tools (no Gradle needed).
+# Builds Send Master APK with the plain Android SDK tools (no Gradle needed).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDK=/f/Android/sdk
@@ -27,9 +27,9 @@ cp "$OUT/base.apk" "$OUT/unsigned.apk"
 (cd "$OUT/dex" && "$JAVA_HOME/bin/jar.exe" uf "$OUT/unsigned.apk" classes.dex)
 "$BT/zipalign.exe" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 echo "6/6 sign"
-KS="$ROOT/tools/sks-debug.keystore"
-[ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -storepass sksdebug -keypass sksdebug -alias sks \
-  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Sony Ka Sender" >/dev/null 2>&1
-"$BT/apksigner.bat" sign --ks "$KS" --ks-pass pass:sksdebug --key-pass pass:sksdebug --ks-key-alias sks \
-  --out "$ROOT/SonyKaSender.apk" "$OUT/aligned.apk"
-"$BT/apksigner.bat" verify "$ROOT/SonyKaSender.apk" && echo "APK OK -> $ROOT/SonyKaSender.apk"
+KS="$ROOT/tools/sendmaster-debug.keystore"
+[ -f "$KS" ] || keytool -genkeypair -keystore "$KS" -storepass sendmasterdebug -keypass sendmasterdebug -alias sks \
+  -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Send Master" >/dev/null 2>&1
+"$BT/apksigner.bat" sign --ks "$KS" --ks-pass pass:sendmasterdebug --key-pass pass:sendmasterdebug --ks-key-alias sendmaster \
+  --out "$ROOT/SendMaster.apk" "$OUT/aligned.apk"
+"$BT/apksigner.bat" verify "$ROOT/SendMaster.apk" && echo "APK OK -> $ROOT/SendMaster.apk"

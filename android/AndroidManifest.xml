@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.sony.kasender"
+    package="com.sendmaster"
     android:versionCode="1"
     android:versionName="1.0">
 
@@ -13,7 +13,7 @@
     <uses-permission android:name="android.permission.VIBRATE" />
 
     <application
-        android:label="Sony Ka Sender"
+        android:label="Send Master"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@style/AppTheme"
@@ -45,7 +45,7 @@
         </activity>
         <service
             android:name=".FlickService"
-            android:label="Sony Ka Sender · Gallery flick"
+            android:label="Send Master · Gallery flick"
             android:exported="true"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>

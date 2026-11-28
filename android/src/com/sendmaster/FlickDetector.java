@@ -1,4 +1,4 @@
-package com.sony.kasender;
+package com.sendmaster;
 
 import android.content.Context;
 import android.hardware.Sensor;

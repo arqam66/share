@@ -1,4 +1,4 @@
-// Sony Ka Sender — PC receiver + desk server (no external dependencies)
+// Send Master — PC receiver + desk server (no external dependencies)
 // Receives files flicked from the phone, shows them landing on a desk window.
 'use strict';
 const http = require('http');
@@ -11,7 +11,7 @@ const { exec, spawn } = require('child_process');
 const PORT = Number(process.env.SKS_PORT || 7777);
 const DISCOVERY_PORT = 7778;
 const HOME = os.homedir();
-const RECEIVE_DIR = process.env.SKS_DIR || path.join(HOME, 'Downloads', 'Sony Ka Sender');
+const RECEIVE_DIR = process.env.SENDMASTER_DIR || path.join(HOME, 'Downloads', 'Send Master');
 const DESK_FILE = path.join(RECEIVE_DIR, '.desk.json');
 const DESK_HTML = path.join(__dirname, 'desk', 'index.html');
 const PC_NAME = (process.env.SKS_NAME || `${os.userInfo().username}'s PC`).replace(/^./, c => c.toUpperCase());
@@ -126,20 +126,20 @@ const server = http.createServer(async (req, res) => {
       return;
     }
     // install page for the phone: http://<pc-ip>:7777/get
-    const APK = path.join(__dirname, '..', 'SonyKaSender.apk');
-    if (p === '/SonyKaSender.apk' && fs.existsSync(APK)) {
-      res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': fs.statSync(APK).size, 'Content-Disposition': 'attachment; filename="SonyKaSender.apk"' });
+    const APK = path.join(__dirname, '..', 'SendMaster.apk');
+    if (p === '/SendMaster.apk' && fs.existsSync(APK)) {
+      res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': fs.statSync(APK).size, 'Content-Disposition': 'attachment; filename="SendMaster.apk"' });
       return fs.createReadStream(APK).pipe(res);
     }
     if (p === '/get') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Get Sony Ka Sender</title>
+      return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Get Send Master</title>
 <body style="margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(#1d1550,#2b1b6e 45%,#0f1440);color:#f3f1ff;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box">
-<img src="/static/icon.png" width="110" style="border-radius:26px"><h1 style="margin:6px 0 0;font-size:26px">Sony Ka Sender</h1>
+<img src="/static/icon.png" width="110" style="border-radius:26px"><h1 style="margin:6px 0 0;font-size:26px">Send Master</h1>
 <p style="margin:0;opacity:.7;max-width:300px">Tap the button, then open the downloaded file and tap <b>Install</b>.</p>
-<a href="/SonyKaSender.apk" style="padding:16px 34px;border-radius:999px;background:#7b5cff;color:#fff;text-decoration:none;font-weight:700;font-size:17px">Download app</a></body>`);
+<a href="/SendMaster.apk" style="padding:16px 34px;border-radius:999px;background:#7b5cff;color:#fff;text-decoration:none;font-weight:700;font-size:17px">Download app</a></body>`);
     }
-    if (p === '/api/info')return send(res, 200, { app: 'SonyKaSender', name: PC_NAME, port: PORT, ips: lanIPs() });
+    if (p === '/api/info')return send(res, 200, { app: 'SendMaster', name: PC_NAME, port: PORT, ips: lanIPs() });
     if (p === '/api/desk' && req.method === 'GET') return send(res, 200, desk);
     if (p === '/api/desk' && req.method === 'POST') {
       const body = await readJson(req);
@@ -276,11 +276,11 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.on('error', e => {
-  if (e.code === 'EADDRINUSE') { console.log('Sony Ka Sender is already running.'); process.exit(0); }
+  if (e.code === 'EADDRINUSE') { console.log('Send Master is already running.'); process.exit(0); }
   throw e;
 });
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Sony Ka Sender desk running → http://localhost:${PORT}`);
+  console.log(`Send Master desk running → http://localhost:${PORT}`);
   console.log(`PC name: ${PC_NAME} | LAN: ${lanIPs().join(', ') || 'none'} | saving to ${RECEIVE_DIR}`);
 });
 
@@ -288,7 +288,7 @@ server.listen(PORT, '0.0.0.0', () => {
 const udp = dgram.createSocket({ type: 'udp4', reuseAddr: true });
 udp.on('message', (msg, rinfo) => {
   if (msg.toString().startsWith('SKS?')) {
-    const reply = Buffer.from(JSON.stringify({ app: 'SonyKaSender', name: PC_NAME, port: PORT, ips: lanIPs() }));
+    const reply = Buffer.from(JSON.stringify({ app: 'SendMaster', name: PC_NAME, port: PORT, ips: lanIPs() }));
     udp.send(reply, rinfo.port, rinfo.address);
   }
 });
