@@ -169,6 +169,8 @@ winget install Google.PlatformTools
 adb reverse tcp:7777 tcp:7777
 ```
 
+Verify the phone is connected with `adb devices` (should list the device as `device`).
+
 **Then just use the app normally.** Discovery probes `127.0.0.1` first, so the PC shows up as "USB" automatically. To stop forwarding later: `adb reverse --remove tcp:7777`.
 
 > Tip: `adb reverse` survives until the cable is unplugged or the phone reboots. Re-run it after reconnecting.
