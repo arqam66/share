@@ -1,31 +1,79 @@
 # Send Master
 
-**Send Master** flicks files from your Android phone to your Windows PC over your own Wi-Fi. Nothing goes through the internet or any cloud. A small receiver runs on the PC and shows files landing on a "desk" window.
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/PC-Windows%2010%2F11-0078D6?logo=windows)](#requirements)
+[![Platform](https://img.shields.io/badge/Phone-Android%2010%2B-3DDC84?logo=android)](#requirements)
+[![Node](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js)](#requirements)
+[![Tests](https://img.shields.io/badge/Tests-Playwright%20passing-brightgreen)](#testing)
 
-- **Phone app:** `android/` (plain Android, no Gradle). Share or flick a photo/video/file to the PC.
-- **PC receiver:** `pc/server.js` (Node.js, no dependencies) plus a desk window opened in Edge.
+**Send Master** flicks files from your Android phone to your Windows PC. Transfers happen directly between the two devices — over your Wi-Fi **or** a USB cable — and never touch the internet or any cloud. A small receiver runs on the PC and shows files landing, in real time, on a "desk" window.
+
+- **Phone app:** `android/` (plain Android, no Gradle).
+- **PC receiver:** `pc/server.js` (Node.js, zero dependencies) plus a desk window opened in your browser.
+
+---
 
 ## Features
 
-- **Local-only transfer** — phone and PC talk directly over your Wi-Fi (port 7777). No cloud, no accounts.
-- **Flick to send** — share a photo/video from any app, or use the in-app "flick" gesture to send the file flying to the PC.
+- **Local-only transfer** — phone and PC talk directly (port 7777). No cloud, no accounts, no sign-in.
+- **Flick to send** — share a photo/video from any app, or use the in-app flick gesture to send it flying to the PC.
 - **Desk window** — files land visually on a desk; drag, scale, open, reveal-in-folder, remove-from-desk.
 - **Gallery flick** — while viewing a photo/video in Gallery, flick your wrist and Send Master presses Share → "Flick to PC" for you.
 - **Discovery** — the PC answers UDP broadcasts on port 7778, so the phone finds it automatically on the same network.
+- **USB / no-Wi-Fi mode** — works over a USB cable via `adb reverse` (see [Sharing without Wi-Fi](#sharing-without-wi-fi)).
 - **No dependencies** — the PC receiver is a single Node.js file using only built-in modules.
 - **Configurable save folder** — set `SENDMASTER_DIR` to change where received files are stored (default: `Downloads\Send Master`).
-- **Resume / range support** — large files stream with progress; the desk tracks upload progress live.
+- **Resume / range support** — large files stream with live progress; the desk tracks upload progress in real time.
+
+---
 
 ## Architecture
 
+```mermaid
+flowchart LR
+    subgraph Phone["Android phone (Send Master app)"]
+        UI["WebView UI<br/>assets/index.html"]
+        BR["Bridge (JS ↔ Java)"]
+        NET["HTTP / UDP client"]
+        UI <--> BR
+        BR <--> NET
+    end
+
+    subgraph PC["Windows PC (receiver)"]
+        SRV["Node.js receiver<br/>pc/server.js :7777"]
+        DESK["Desk window<br/>/desk (Edge/Chrome)"]
+        UDP["UDP discovery<br/>:7778"]
+        FS[("Received files<br/>Downloads\\Send Master")]
+        SRV --> DESK
+        SRV --> FS
+        SRV <--> UDP
+    end
+
+    NET -- "HTTP POST /api/announce, /api/upload" --> SRV
+    NET -- "UDP broadcast SKS? :7778" --> UDP
+    UDP -- "JSON {app,name,port,ips}" --> NET
+    SRV -- "SSE /events (incoming, progress, landed)" --> DESK
+    DESK -- "GET /files/* (range)" --> SRV
 ```
-Phone (Android)  --HTTP multipart / SSE-->  PC receiver (Node.js :7777)
-       |                                          |
-       |  UDP broadcast "SKS?" :7778  ----------->  discovery answer
-       |                                          |
-       +-- /api/announce, /api/upload, /api/text  +-- /desk (Edge window)
-                                                   +-- /events (SSE)
-                                                   +-- /files/* (range GET)
+
+### Transfer flow
+
+```mermaid
+sequenceDiagram
+    participant P as Phone app
+    participant S as PC receiver
+    participant D as Desk window
+
+    P->>S: UDP broadcast "SKS?" (port 7778)
+    S-->>P: JSON {app, name, port, ips}
+    P->>S: POST /api/announce {id, name, mime, size, thumb}
+    S-->>D: SSE "incoming" (card starts flying)
+    S-->>P: {ok:true}
+    P->>S: POST /api/upload?id=...&name=... (raw bytes)
+    S-->>D: SSE "progress" (live bar)
+    S->>S: save file to RECEIVE_DIR
+    S-->>D: SSE "landed" (card lands on desk)
+    S-->>P: {ok:true, saved}
 ```
 
 ### PC receiver (`pc/`)
@@ -36,15 +84,15 @@ Phone (Android)  --HTTP multipart / SSE-->  PC receiver (Node.js :7777)
 | `Send Master.vbs` | Launcher: starts receiver quietly and opens the desk window. |
 | `Send Master (background).vbs` | Starts receiver without opening a window. |
 | `Stop Send Master.vbs` | Stops the running receiver. |
-| `desk/index.html` | The desk window UI (drag/scale/open cards). |
+| `desk/index.html` | The desk window UI (drag / scale / open cards). |
 | `icon.ico`, `desk/icon.png` | App icons. |
 
 ### Phone app (`android/`)
 
 | File | Purpose |
 |------|---------|
-| `AndroidManifest.xml` | App metadata, permissions, launcher + share intents. |
-| `src/com/sendmaster/MainActivity.java` | WebView host, share-intent handling, flick wiring. |
+| `AndroidManifest.xml` | App metadata, permissions, launcher + share intents, cleartext traffic allowed. |
+| `src/com/sendmaster/MainActivity.java` | WebView host, share-intent handling, flick wiring, network transfer. |
 | `src/com/sendmaster/FlickService.java` | Accessibility service that watches for the wrist-flick gesture. |
 | `src/com/sendmaster/FlickDetector.java` | Sensor-based flick detection. |
 | `assets/index.html` | In-app web UI. |
@@ -58,11 +106,16 @@ Phone (Android)  --HTTP multipart / SSE-->  PC receiver (Node.js :7777)
 | `make_icon.py` | Generates app icons (Pillow). |
 | `shot.sh` | Captures a phone screenshot via adb. |
 
+---
+
 ## Requirements
 
-- **PC:** Windows 10/11, [Node.js](https://nodejs.org) LTS (18+). No npm install needed.
+- **PC:** Windows 10/11, [Node.js](https://nodejs.org) LTS (18+). No `npm install` needed.
 - **Phone:** Android 10 or newer.
-- **Network:** Phone and PC on the same Wi-Fi (private network, not guest/isolated).
+- **Network (Wi-Fi mode):** Phone and PC on the same Wi-Fi (private network, not guest/isolated).
+- **USB mode:** a USB cable + `adb` (Android platform tools) — no Wi-Fi required.
+
+---
 
 ## Installation
 
@@ -84,6 +137,8 @@ Received files are saved to `Downloads\Send Master` (override with `SENDMASTER_D
 2. Open the file; allow installs from your browser/file manager when prompted.
 3. If Play Protect warns, tap **More details → Install anyway** (debug-signed).
 
+---
+
 ## Usage
 
 1. Open Send Master on the phone. Your PC appears in the list (auto-discovered). If not, type the PC's IP (e.g. `192.168.1.20`) and add it.
@@ -98,6 +153,28 @@ Received files are saved to `Downloads\Send Master` (override with `SENDMASTER_D
 - **Save collection** copies selected cards into a new folder.
 - Text/links pasted or sent become note/link cards; links auto-open in the browser.
 
+---
+
+## Sharing without Wi-Fi
+
+Send Master works over a USB cable — no Wi-Fi, no router, no internet. The phone talks to `127.0.0.1` and the PC forwards the port through ADB.
+
+**On the PC (one-time setup):**
+
+```powershell
+# Install Android platform tools (adb) if you don't have them
+winget install Google.PlatformTools
+
+# Plug in the phone with USB debugging enabled, then forward the port
+adb reverse tcp:7777 tcp:7777
+```
+
+**Then just use the app normally.** Discovery probes `127.0.0.1` first, so the PC shows up as "USB" automatically. To stop forwarding later: `adb reverse --remove tcp:7777`.
+
+> Tip: `adb reverse` survives until the cable is unplugged or the phone reboots. Re-run it after reconnecting.
+
+---
+
 ## Configuration (environment variables)
 
 | Variable | Default | Purpose |
@@ -107,15 +184,19 @@ Received files are saved to `Downloads\Send Master` (override with `SENDMASTER_D
 | `SKS_NAME` | `<username>'s PC` | Display name shown to the phone. |
 
 Example (PowerShell):
+
 ```powershell
 $env:SENDMASTER_DIR = "D:\Received"; $env:SKS_PORT = "8080"; node pc\server.js
 ```
+
+---
 
 ## Building from source
 
 ### PC receiver
 
 No build step — just run:
+
 ```bash
 node pc/server.js
 ```
@@ -123,9 +204,11 @@ node pc/server.js
 ### Android APK
 
 Requires the Android SDK + JDK 17. Edit SDK/JDK paths at the top of `tools/build-apk.sh`, then:
+
 ```bash
 bash tools/build-apk.sh
 ```
+
 Output: `SendMaster.apk` (debug-signed). First run creates `tools/sendmaster-debug.keystore`.
 
 ### Regenerate icons
@@ -133,6 +216,8 @@ Output: `SendMaster.apk` (debug-signed). First run creates `tools/sendmaster-deb
 ```bash
 python tools/make_icon.py .   # writes pc/icon.ico, pc/desk/icon.png, android icons
 ```
+
+---
 
 ## HTTP API (for integration)
 
@@ -143,27 +228,48 @@ python tools/make_icon.py .   # writes pc/icon.ico, pc/desk/icon.png, android ic
 | GET | `/api/info` | `{ app, name, port, ips }`. |
 | GET | `/api/desk` | Current desk state. |
 | POST | `/api/announce` | Announce an incoming file (starts flight). |
-| POST | `/api/upload?id=&name=&mime=` | Stream file bytes (multipart-less raw body). |
+| POST | `/api/upload?id=&name=&mime=` | Stream file bytes (raw body, no multipart). |
 | POST | `/api/text` | Send a text/link note. |
 | GET | `/files/<name>` | Serve a received file (range requests supported). |
 | GET | `/get` | Phone install page. |
-| GET | `/SendMaster.apk` | APK download. |
+| GET | `/SendMaster.apk` | APK download (if present beside `pc/`). |
 | POST | `/api/open`, `/api/reveal`, `/api/remove`, `/api/save-folder`, `/api/open-dir` | Desk actions (localhost only). |
 
 Discovery: UDP broadcast `SKS?` on port 7778 → JSON reply `{ app, name, port, ips }`.
 
+---
+
+## Testing
+
+```bash
+# Syntax check
+node --check pc/server.js
+
+# Playwright UI suite (server must be running on :7777)
+python tests/test_desk_ui.py
+```
+
+The suite covers: desk/install page load, no console errors, API info, announce→upload→land flow, file serving, card removal, responsive overflow, SSE reachability.
+
+---
+
 ## Troubleshooting
 
-- **PC not showing on the phone:** both must be on the same Wi-Fi; receiver running; Windows Firewall allows port 7777 on private networks. Guest/isolated Wi-Fi blocks discovery.
+- **PC not showing on the phone:** both must be on the same Wi-Fi (or USB-forwarded); receiver running; Windows Firewall allows port 7777 on private networks. Guest/isolated Wi-Fi blocks discovery.
 - **Port already in use:** another Send Master instance is running — use `Stop Send Master.vbs`, or set `SKS_PORT`.
 - **Files not saving:** check `SENDMASTER_DIR` points to a writable folder; the receiver creates it on start.
 - **Play Protect warning:** expected for debug-signed APKs — tap **More details → Install anyway**.
 - **Large file stalls:** keep the screen on; uploads stream with progress. Re-sending overwrites via unique naming (`file (2).ext`).
+- **USB mode not connecting:** re-run `adb reverse tcp:7777 tcp:7777`; confirm `adb devices` lists the phone; ensure USB debugging is enabled.
+
+---
 
 ## Uninstall
 
 - **Phone:** uninstall like any app.
 - **PC:** run `Stop Send Master.vbs`, then delete the folder.
+
+---
 
 ## Releases
 
@@ -174,11 +280,13 @@ Discovery: UDP broadcast `SKS?` on port 7778 → JSON reply `{ app, name, port, 
 - **PC:** `Send-Master-PC-1.0.0.zip` (Node.js receiver + desk window)
 
 **Changelog**
+
 - Initial public release of Send Master.
 - Flick-to-PC file transfer over local Wi-Fi with a desk window.
 - Gallery flick accessibility service.
 - UDP discovery on port 7778.
 - Range-request file serving and live upload progress.
+- USB / no-Wi-Fi transfer via `adb reverse`.
 
 ### Release process
 
@@ -187,6 +295,8 @@ Discovery: UDP broadcast `SKS?` on port 7778 → JSON reply `{ app, name, port, 
 3. Zip the `pc/` folder as `Send-Master-PC-<version>.zip`.
 4. Tag: `git tag v<version> && git push origin v<version>`.
 5. Create a GitHub Release from the tag and attach the APK + ZIP.
+
+---
 
 ## License
 

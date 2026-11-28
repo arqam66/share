@@ -403,7 +403,7 @@ public class MainActivity extends Activity {
             if (thumbs.containsKey(id)) a.put("thumb", thumbs.get(id));
             httpPostJson(base + "/api/announce", a.toString());
 
-            String url = base + "/api/upload?id=" + URLEncoder.encode(id, "UTF-8") + "&name=" + URLEncoder.encode(name, "UTF-8") + "&mime=" + URLEncoder.encode(mime, "UTF-8") + "&size=" + size;
+            String url = base + "/api/upload?id=" + URLEncoder.encode(id, StandardCharsets.UTF_8) + "&name=" + URLEncoder.encode(name, StandardCharsets.UTF_8) + "&mime=" + URLEncoder.encode(mime, StandardCharsets.UTF_8) + "&size=" + size;
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
             c.setConnectTimeout(5000); c.setReadTimeout(120000); c.setDoOutput(true); c.setRequestMethod("POST");
             c.setRequestProperty("Content-Type", "application/octet-stream");
