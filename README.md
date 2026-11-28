@@ -165,6 +165,29 @@ Discovery: UDP broadcast `SKS?` on port 7778 → JSON reply `{ app, name, port, 
 - **Phone:** uninstall like any app.
 - **PC:** run `Stop Send Master.vbs`, then delete the folder.
 
+## Releases
+
+### v1.0.0 (current)
+
+- **Tag:** `v1.0.0` — https://github.com/arqam66/share/releases/tag/v1.0.0
+- **Phone:** `SendMaster.apk` (Android 10+, debug-signed)
+- **PC:** `Send-Master-PC-1.0.0.zip` (Node.js receiver + desk window)
+
+**Changelog**
+- Initial public release of Send Master.
+- Flick-to-PC file transfer over local Wi-Fi with a desk window.
+- Gallery flick accessibility service.
+- UDP discovery on port 7778.
+- Range-request file serving and live upload progress.
+
+### Release process
+
+1. Bump `versionName`/`versionCode` in `android/AndroidManifest.xml` and `--version-name` in `tools/build-apk.sh`.
+2. Run `bash tools/build-apk.sh` → `SendMaster.apk`.
+3. Zip the `pc/` folder as `Send-Master-PC-<version>.zip`.
+4. Tag: `git tag v<version> && git push origin v<version>`.
+5. Create a GitHub Release from the tag and attach the APK + ZIP.
+
 ## License
 
 MIT — see [LICENSE](LICENSE).
