@@ -23,8 +23,8 @@
   /* soft window-blind light falling across the desk */
   #blinds{position:absolute;inset:-20%;pointer-events:none;mix-blend-mode:soft-light;opacity:.55;
     background:repeating-linear-gradient(-28deg, rgba(255,255,255,.0) 0 70px, rgba(255,255,255,.55) 70px 120px, rgba(255,255,255,0) 120px 190px);
-    filter:blur(18px);transform:translateX(-4%);animation:drift 40s ease-in-out infinite alternate}
-  @keyframes drift{to{transform:translateX(4%)}}
+    filter:blur(18px);transform:translateX(-4%)}
+  /* drift animation removed: motion should not loop for decoration */
   #vignette{position:absolute;inset:0;pointer-events:none;background:radial-gradient(130% 100% at 50% 40%, transparent 55%, rgba(0,15,28,.55) 100%)}
   /* rulers */
   .ruler{position:absolute;pointer-events:none;color:rgba(200,236,255,.45);font:500 10px/1 "Cascadia Mono",Consolas,monospace}
@@ -43,8 +43,8 @@
   #brand{position:absolute;left:34px;top:38px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;letter-spacing:.2px;color:rgba(235,248,255,.9);z-index:99999}
   #brand img{width:26px;height:26px;border-radius:7px}
   #status{position:absolute;right:44px;top:36px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(5,30,45,.45);border:1px solid rgba(190,235,255,.18);font-size:12.5px;color:var(--muted);backdrop-filter:blur(8px);z-index:99999}
-  #status i{width:8px;height:8px;border-radius:50%;background:#46e39a;box-shadow:0 0 0 4px rgba(70,227,154,.15)}
-  #status.off i{background:#ff6b6b;box-shadow:0 0 0 4px rgba(255,107,107,.15)}
+  #status i{width:8px;height:8px;border-radius:50%;background:#46e39a}
+  #status.off i{background:#ff6b6b}
   /* dock */
   #dock{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:6px;padding:7px;border-radius:16px;background:rgba(5,30,45,.5);border:1px solid rgba(190,235,255,.16);backdrop-filter:blur(10px);z-index:99999}
   #dock button{all:unset;cursor:pointer;padding:8px 13px;border-radius:10px;font-size:12.5px;color:rgba(235,248,255,.85)}
@@ -70,7 +70,7 @@
   .doc .ds{position:absolute;left:20px;bottom:18px;font-size:11px;color:#7a8696}
   .face.link{width:300px;background:#11192b;color:#eaf1ff;padding:18px 18px 16px}
   .link .dom{display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px}
-  .link .dom:before{content:"";width:18px;height:18px;border-radius:5px;background:linear-gradient(#5b8cff,#8b6cff)}
+  .link .dom:before{content:"";width:18px;height:18px;border-radius:5px;background:#7b5cff}
   .link .u{margin-top:10px;font-size:12px;color:#9fb0d0;word-break:break-all;max-height:48px;overflow:hidden}
   .link .open{margin-top:14px;font-size:11.5px;color:#7cc7ff}
   .face.note{width:240px;background:#fff8c9;color:#2c2a1d;padding:18px;font:15px/1.45 Georgia,serif;white-space:pre-wrap;max-height:300px}
