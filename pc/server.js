@@ -13,7 +13,15 @@ const DISCOVERY_PORT = 7778;
 const HOME = os.homedir();
 const RECEIVE_DIR = process.env.SENDMASTER_DIR || path.join(HOME, 'Downloads', 'Send Master');
 const DESK_FILE = path.join(RECEIVE_DIR, '.desk.json');
-const DESK_HTML = path.join(__dirname, 'desk', 'index.html');
+function resolveDeskHtml() {
+  const candidates = [
+    path.join(__dirname, 'desk', 'index.html'),
+    path.join(path.dirname(process.execPath), 'desk', 'index.html'),
+  ];
+  for (const c of candidates) { try { if (fs.existsSync(c)) return c; } catch {} }
+  return candidates[0];
+}
+const DESK_HTML = resolveDeskHtml();
 const PC_NAME = (process.env.SKS_NAME || `${os.userInfo().username}'s PC`).replace(/^./, c => c.toUpperCase());
 
 fs.mkdirSync(RECEIVE_DIR, { recursive: true });
@@ -115,7 +123,8 @@ const server = http.createServer(async (req, res) => {
       return fs.createReadStream(DESK_HTML).pipe(res);
     }
     if (p.startsWith('/static/')) {
-      const f = path.join(__dirname, 'desk', path.basename(p));
+      const deskDir = path.dirname(DESK_HTML);
+      const f = path.join(deskDir, path.basename(p));
       if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream' });
       return fs.createReadStream(f).pipe(res);

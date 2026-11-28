@@ -1,0 +1,14 @@
+{
+  "name": "send-master",
+  "version": "1.0.1",
+  "main": "pc/server.js",
+  "bin": "pc/server.js",
+  "pkg": {
+    "assets": [
+      "pc/desk/**/*",
+      "pc/desk/icon.png"
+    ],
+    "targets": ["node18-win-x64"],
+    "outputPath": "build"
+  }
+}

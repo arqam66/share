@@ -275,11 +275,19 @@ The suite covers: desk/install page load, no console errors, API info, announce�
 
 ## Releases
 
-### v1.0.0 (current)
+### v1.1.0 (current)
 
-- **Tag:** `v1.0.0` — https://github.com/arqam66/share/releases/tag/v1.0.0
-- **Phone:** `SendMaster.apk` (Android 10+, debug-signed)
-- **PC:** `Send-Master-PC-1.0.0.zip` (Node.js receiver + desk window)
+- **Tag:** `v1.1.0` — https://github.com/arqam66/share/releases/tag/v1.1.0
+- **Phone:** `SendMaster.apk` (Android 10+, debug-signed) — build with `bash tools/build-apk.sh`
+- **PC (Node):** `Send-Master-PC-1.1.0.zip` (Node.js receiver + desk window)
+- **PC (exe):** `SendMaster-1.1.0.exe` (standalone Windows executable, no Node required)
+
+**Changelog (v1.1.0)**
+- Standalone Windows `.exe` receiver (pkg) — no Node.js install required.
+- Improved WCAG contrast (accent `#9b7cff`).
+- Guarded against negative file sizes.
+- USB / no-Wi-Fi transfer documented.
+- Professional README with architecture & sequence diagrams.
 
 **Changelog**
 
