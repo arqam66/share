@@ -203,7 +203,7 @@ No build step — just run:
 node pc/server.js
 ```
 
-Integrity (v1.1.0): `pc/server.js` SHA-256 = `2a31cf0253d9a78ae3cf60a2fcd2c264700f3f64fe28aacb4564148b9c26f85c`
+Integrity (v1.1.0): `pc/server.js` SHA-256 = `cd55c48daa599135cf14043a835dddafe7db8d9fa02ca469f0c2f165817807fb`
 
 ### Android APK
 
@@ -282,10 +282,10 @@ The suite covers: desk/install page load, no console errors, API info, announce�
 - **Tag:** `v1.1.0` — https://github.com/arqam66/share/releases/tag/v1.1.0
 - **Phone:** `SendMaster.apk` (Android 10+, debug-signed) — build with `bash tools/build-apk.sh`
 - **PC (Node):** `Send-Master-PC-1.1.0.zip` (Node.js receiver + desk window)
-- **PC (exe):** `SendMaster-1.1.0.exe` (standalone Windows executable, no Node required)
+- **PC (exe):** `SendMaster.exe` (standalone Windows executable, no Node required)
 
 **Changelog (v1.1.0)**
-- Standalone Windows `.exe` receiver (pkg) — no Node.js install required.
+- Standalone Windows `.exe` receiver (Node.js SEA) — no Node.js install required.
 - Improved WCAG contrast (accent `#9b7cff`).
 - Guarded against negative file sizes.
 - USB / no-Wi-Fi transfer documented.

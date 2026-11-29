@@ -3,6 +3,9 @@
 'use strict';
 const http = require('http');
 const fs = require('fs');
+let sea = null;
+try { sea = require('node:sea'); } catch (e) { sea = null; }
+const isSea = !!(sea && typeof sea.isSea === 'function' && sea.isSea());
 const path = require('path');
 const os = require('os');
 const dgram = require('dgram');
@@ -14,6 +17,17 @@ const HOME = os.homedir();
 const RECEIVE_DIR = process.env.SENDMASTER_DIR || path.join(HOME, 'Downloads', 'Send Master');
 const DESK_FILE = path.join(RECEIVE_DIR, '.desk.json');
 function resolveDeskHtml() {
+  if (isSea) {
+    try {
+      let html = sea.getAsset('desk.html', 'utf8');
+      try {
+        const iconBuf = sea.getRawAsset('icon.png');
+        const b64 = Buffer.from(iconBuf).toString('base64');
+        html = html.replaceAll('/static/icon.png', 'data:image/png;base64,' + b64);
+      } catch (e) {}
+      return html;
+    } catch (e) {}
+  }
   const candidates = [
     path.join(__dirname, 'desk', 'index.html'),
     path.join(path.dirname(process.execPath), 'desk', 'index.html'),
@@ -22,6 +36,7 @@ function resolveDeskHtml() {
   return candidates[0];
 }
 const DESK_HTML = resolveDeskHtml();
+const DESK_HTML_IS_CONTENT = isSea && typeof DESK_HTML === 'string' && DESK_HTML.startsWith('<!');
 const PC_NAME = (process.env.SKS_NAME || `${os.userInfo().username}'s PC`).replace(/^./, c => c.toUpperCase());
 
 fs.mkdirSync(RECEIVE_DIR, { recursive: true });
@@ -120,11 +135,23 @@ const server = http.createServer(async (req, res) => {
     }
     if (p === '/' || p === '/desk') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      if (DESK_HTML_IS_CONTENT) return res.end(DESK_HTML);
       return fs.createReadStream(DESK_HTML).pipe(res);
     }
     if (p.startsWith('/static/')) {
-      const deskDir = path.dirname(DESK_HTML);
-      const f = path.join(deskDir, path.basename(p));
+      const name = path.basename(p);
+      if (isSea) {
+        try {
+          const buf = Buffer.from(sea.getRawAsset(name));
+          res.writeHead(200, { 'Content-Type': MIME[path.extname(name).toLowerCase()] || 'application/octet-stream' });
+          return res.end(buf);
+        } catch (e) {
+          res.writeHead(404);
+          return res.end();
+        }
+      }
+      const deskDir = (typeof DESK_HTML === 'string' && !DESK_HTML_IS_CONTENT) ? path.dirname(DESK_HTML) : path.join(path.dirname(process.execPath), 'desk');
+      const f = path.join(deskDir, name);
       if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
       res.writeHead(200, { 'Content-Type': MIME[path.extname(f).toLowerCase()] || 'application/octet-stream' });
       return fs.createReadStream(f).pipe(res);
@@ -289,7 +316,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.on('error', e => {
-  if (e.code === 'EADDRINUSE') { console.log('Send Master is already running.'); process.exit(0); }
+  if (e.code === 'EADDRINUSE') { console.log('Send Master is already running on port ' + PORT + '. Opening desk...'); try { openWithShell(`http://localhost:${PORT}`); } catch {} process.exit(0); }
   throw e;
 });
 function shutdown() {
@@ -302,8 +329,28 @@ process.on('SIGINT', shutdown);
 process.on('SIGTERM', shutdown);
 
 server.listen(PORT, '0.0.0.0', () => {
-  console.log(`Send Master desk running → http://localhost:${PORT}`);
+  console.log(`Send Master desk running -> http://localhost:${PORT}`);
   console.log(`PC name: ${PC_NAME} | LAN: ${lanIPs().join(', ') || 'none'} | saving to ${RECEIVE_DIR}`);
+  if (!process.env.SKS_NO_BROWSER) {
+    setTimeout(() => { try { openWithShell(`http://localhost:${PORT}`); } catch {} }, 400);
+  }
+  // Create a desktop shortcut with the app icon (helps when running the standalone exe)
+  if (process.platform === 'win32' && !process.env.SKS_NO_SHORTCUT) {
+    try {
+      const exeDir = path.dirname(process.execPath);
+      const icoPath = path.join(exeDir, 'icon.ico');
+      // In SEA mode, extract the embedded icon next to the exe so the shortcut can use it
+      if (isSea && !fs.existsSync(icoPath)) {
+        try { fs.writeFileSync(icoPath, Buffer.from(sea.getRawAsset('icon.ico'))); } catch (e) {}
+      }
+      const desk = path.join(os.homedir(), 'Desktop');
+      const lnk = path.join(desk, 'Send Master.lnk');
+      if (!fs.existsSync(lnk)) {
+        const ps = `$ws = New-Object -ComObject WScript.Shell; $s = $ws.CreateShortcut('${lnk.replace(/'/g, "''")}'); $s.TargetPath = '${process.execPath.replace(/'/g, "''")}'; $s.WorkingDirectory = '${exeDir.replace(/'/g, "''")}'; $s.IconLocation = '${(fs.existsSync(icoPath) ? icoPath : process.execPath).replace(/'/g, "''")}'; $s.Description = 'Send Master'; $s.Save()`;
+        require('child_process').exec(`powershell -NoProfile -WindowStyle Hidden -Command "${ps.replace(/"/g, '\\"')}"`, () => {});
+      }
+    } catch (e) {}
+  }
 });
 
 // ---------- discovery: phone broadcasts "SKS?" on UDP 7778, we answer ----------
