@@ -252,8 +252,10 @@ public class MainActivity extends Activity {
         try { bm = getContentResolver().loadThumbnail(uri, new Size(720, 720), null); } catch (Exception ignored) {}
         if (bm == null && kind.equals("image")) {
             try (InputStream in = getContentResolver().openInputStream(uri)) {
-                BitmapFactory.Options op = new BitmapFactory.Options(); op.inSampleSize = 4;
-                bm = BitmapFactory.decodeStream(in, null, op);
+                if (in != null) {
+                    BitmapFactory.Options op = new BitmapFactory.Options(); op.inSampleSize = 8;
+                    bm = BitmapFactory.decodeStream(in, null, op);
+                }
             } catch (Exception ignored) {}
         }
         if (bm == null && kind.equals("video")) {
@@ -405,11 +407,12 @@ public class MainActivity extends Activity {
 
             String url = base + "/api/upload?id=" + URLEncoder.encode(id, StandardCharsets.UTF_8) + "&name=" + URLEncoder.encode(name, StandardCharsets.UTF_8) + "&mime=" + URLEncoder.encode(mime, StandardCharsets.UTF_8) + "&size=" + size;
             HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
-            c.setConnectTimeout(5000); c.setReadTimeout(120000); c.setDoOutput(true); c.setRequestMethod("POST");
+            c.setConnectTimeout(5000); c.setReadTimeout(300000); c.setDoOutput(true); c.setRequestMethod("POST");
             c.setRequestProperty("Content-Type", "application/octet-stream");
             if (size > 0) c.setFixedLengthStreamingMode(size); else c.setChunkedStreamingMode(64 * 1024);
             long sent = 0, lastPush = 0;
             try (InputStream in = cr.openInputStream(uri); OutputStream out = c.getOutputStream()) {
+                if (in == null) throw new Exception("Cannot open file");
                 byte[] buf = new byte[64 * 1024]; int n;
                 while ((n = in.read(buf)) > 0) {
                     out.write(buf, 0, n); sent += n;
@@ -441,16 +444,18 @@ public class MainActivity extends Activity {
     class Bridge {
         @JavascriptInterface public void pickMedia() {
             ui.post(() -> {
-                try {
-                    Intent i = new Intent(MediaStore.ACTION_PICK_IMAGES);
-                    i.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, Math.min(50, MediaStore.getPickImagesMaxLimit()));
-                    startActivityForResult(i, REQ_MEDIA);
-                } catch (Throwable t) {
-                    Intent i = new Intent(Intent.ACTION_GET_CONTENT);
-                    i.setType("*/*"); i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
-                    i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); i.addCategory(Intent.CATEGORY_OPENABLE);
-                    startActivityForResult(i, REQ_MEDIA);
+                if (Build.VERSION.SDK_INT >= 33) {
+                    try {
+                        Intent i = new Intent(MediaStore.ACTION_PICK_IMAGES);
+                        i.putExtra(MediaStore.EXTRA_PICK_IMAGES_MAX, Math.min(50, MediaStore.getPickImagesMaxLimit()));
+                        startActivityForResult(i, REQ_MEDIA);
+                        return;
+                    } catch (Throwable ignored) {}
                 }
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.setType("*/*"); i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"image/*", "video/*"});
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true); i.addCategory(Intent.CATEGORY_OPENABLE);
+                startActivityForResult(i, REQ_MEDIA);
             });
         }
         @JavascriptInterface public void pickFiles() {
