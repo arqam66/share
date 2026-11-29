@@ -1,10 +1,43 @@
 """Playwright tests for the Send Master desk UI and install page."""
 import json
 import os
+import subprocess
 import sys
+import time
+import urllib.request
 from playwright.sync_api import sync_playwright
 
 BASE = "http://localhost:7777"
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def _is_up():
+    try:
+        with urllib.request.urlopen(BASE + "/health", timeout=1) as r:
+            return r.status == 200
+    except Exception:
+        return False
+
+
+def _ensure_server():
+    if _is_up():
+        return None
+    env = os.environ.copy()
+    env["SKS_NO_BROWSER"] = "1"
+    env["SKS_NO_SHORTCUT"] = "1"
+    proc = subprocess.Popen(
+        ["node", os.path.join(ROOT, "pc", "server.js")],
+        cwd=ROOT,
+        env=env,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    for _ in range(50):
+        if _is_up():
+            return proc
+        time.sleep(0.1)
+    proc.terminate()
+    raise RuntimeError("Timed out waiting for pc/server.js on " + BASE)
 
 
 def run():
@@ -88,4 +121,13 @@ def run():
 
 
 if __name__ == "__main__":
-    run()
+    srv = _ensure_server()
+    try:
+        run()
+    finally:
+        if srv is not None:
+            srv.terminate()
+            try:
+                srv.wait(timeout=5)
+            except Exception:
+                srv.kill()
