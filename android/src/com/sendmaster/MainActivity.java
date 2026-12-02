@@ -43,7 +43,6 @@ import java.net.DatagramSocket;
 import java.net.HttpURLConnection;
 import java.net.InetAddress;
 import java.net.SocketTimeoutException;
-import java.net.URL;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
@@ -397,11 +396,9 @@ public class MainActivity extends Activity {
             }
         }
         if (bm == null && kind.equals("video")) {
-            try {
-                MediaMetadataRetriever r = new MediaMetadataRetriever();
+            try (MediaMetadataRetriever r = new MediaMetadataRetriever()) {
                 r.setDataSource(this, uri);
                 bm = r.getFrameAtTime(500000);
-                r.release();
             } catch (Exception ignored) {
             }
         }
@@ -419,7 +416,7 @@ public class MainActivity extends Activity {
 
     // ---------- network ----------
     private String httpGet(String url, int timeout) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection c = (HttpURLConnection) java.net.URI.create(url).toURL().openConnection();
         c.setConnectTimeout(timeout);
         c.setReadTimeout(timeout);
         try (InputStream in = c.getInputStream()) {
@@ -430,7 +427,7 @@ public class MainActivity extends Activity {
     }
 
     private String httpPostJson(String url, String body) throws Exception {
-        HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+        HttpURLConnection c = (HttpURLConnection) java.net.URI.create(url).toURL().openConnection();
         c.setConnectTimeout(4000);
         c.setReadTimeout(15000);
         c.setDoOutput(true);
@@ -663,7 +660,7 @@ public class MainActivity extends Activity {
             String url = base + "/api/upload?id=" + URLEncoder.encode(id, StandardCharsets.UTF_8) + "&name="
                     + URLEncoder.encode(name, StandardCharsets.UTF_8) + "&mime="
                     + URLEncoder.encode(mime, StandardCharsets.UTF_8) + "&size=" + size;
-            HttpURLConnection c = (HttpURLConnection) new URL(url).openConnection();
+            HttpURLConnection c = (HttpURLConnection) java.net.URI.create(url).toURL().openConnection();
             c.setConnectTimeout(5000);
             c.setReadTimeout(1800000);
             c.setDoOutput(true);
@@ -725,7 +722,7 @@ public class MainActivity extends Activity {
         try {
             String url = "http://" + host + ":" + port + "/outbox/"
                     + URLEncoder.encode(fileName, StandardCharsets.UTF_8).replace("+", "%20");
-            c = (HttpURLConnection) new URL(url).openConnection();
+            c = (HttpURLConnection) java.net.URI.create(url).toURL().openConnection();
             c.setConnectTimeout(5000);
             c.setReadTimeout(1800000);
             int code = c.getResponseCode();
