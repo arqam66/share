@@ -83,8 +83,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Window w = getWindow();
-        if (Build.VERSION.SDK_INT >= 30)
-            w.setDecorFitsSystemWindows(false);
+        enableEdgeToEdge(w);
         density = getResources().getDisplayMetrics().density;
 
         WebView.setWebContentsDebuggingEnabled(true);
@@ -112,15 +111,7 @@ public class MainActivity extends Activity {
             }
         });
         web.setOnApplyWindowInsetsListener((v, insets) -> {
-            if (Build.VERSION.SDK_INT >= 30) {
-                android.graphics.Insets i = insets
-                        .getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
-                insetTop = i.top;
-                insetBottom = i.bottom;
-            } else {
-                insetTop = insets.getSystemWindowInsetTop();
-                insetBottom = insets.getSystemWindowInsetBottom();
-            }
+            applyInsets(insets);
             pushInsets();
             return insets;
         });
@@ -165,6 +156,47 @@ public class MainActivity extends Activity {
         });
     }
 
+    @SuppressWarnings("deprecation")
+    private static void enableEdgeToEdge(Window w) {
+        if (Build.VERSION.SDK_INT >= 30 && Build.VERSION.SDK_INT < 35) {
+            w.setDecorFitsSystemWindows(false);
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private void applyInsets(WindowInsets insets) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Insets i = insets
+                    .getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+            insetTop = i.top;
+            insetBottom = i.bottom;
+        } else {
+            insetTop = insets.getSystemWindowInsetTop();
+            insetBottom = insets.getSystemWindowInsetBottom();
+        }
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Uri getStreamUri(Intent in) {
+        if (Build.VERSION.SDK_INT >= 33) return in.getParcelableExtra(Intent.EXTRA_STREAM, Uri.class);
+        return in.getParcelableExtra(Intent.EXTRA_STREAM);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static ArrayList<Uri> getStreamUriList(Intent in) {
+        if (Build.VERSION.SDK_INT >= 33) return in.getParcelableArrayListExtra(Intent.EXTRA_STREAM, Uri.class);
+        return in.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+    }
+
+    @SuppressWarnings("deprecation")
+    private static Vibrator getVibrator(Context ctx) {
+        if (Build.VERSION.SDK_INT >= 31) {
+            android.os.VibratorManager vm = ctx.getSystemService(android.os.VibratorManager.class);
+            return vm != null ? vm.getDefaultVibrator() : null;
+        }
+        return (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+    }
+
     private void pushInsets() {
         if (!pageReady)
             return;
@@ -185,13 +217,13 @@ public class MainActivity extends Activity {
         final List<Uri> uris = new ArrayList<>();
         String text = null;
         if (Intent.ACTION_SEND.equals(act)) {
-            Uri u = in.getParcelableExtra(Intent.EXTRA_STREAM);
+            Uri u = getStreamUri(in);
             if (u != null)
                 uris.add(u);
             else
                 text = in.getStringExtra(Intent.EXTRA_TEXT);
         } else {
-            ArrayList<Uri> list = in.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            ArrayList<Uri> list = getStreamUriList(in);
             if (list != null)
                 uris.addAll(list);
         }
@@ -847,7 +879,7 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void haptic(String kind) {
-            Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+            Vibrator v = getVibrator(MainActivity.this);
             if (v == null || !v.hasVibrator())
                 return;
             VibrationEffect e;

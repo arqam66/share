@@ -253,8 +253,17 @@ public class FlickService extends AccessibilityService {
         return false;
     }
 
+    @SuppressWarnings("deprecation")
+    private static Vibrator getVibrator(Context ctx) {
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            android.os.VibratorManager vm = ctx.getSystemService(android.os.VibratorManager.class);
+            return vm != null ? vm.getDefaultVibrator() : null;
+        }
+        return (Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE);
+    }
+
     private void buzz(boolean ok) {
-        Vibrator v = (Vibrator) getSystemService(Context.VIBRATOR_SERVICE);
+        Vibrator v = getVibrator(this);
         if (v == null) return;
         v.vibrate(ok ? VibrationEffect.createWaveform(new long[]{0, 18, 40, 30}, new int[]{0, 120, 0, 255}, -1)
                      : VibrationEffect.createWaveform(new long[]{0, 40, 60, 40}, new int[]{0, 255, 0, 255}, -1));
