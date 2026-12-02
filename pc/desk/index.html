@@ -39,16 +39,44 @@
   #tagline p{margin-top:14px;font-size:14px;color:var(--muted);letter-spacing:.3px}
   body.has-cards #tagline{opacity:.18}
   body.has-cards #tagline p{opacity:0}
-  /* status */
-  #brand{position:absolute;left:34px;top:38px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;letter-spacing:.2px;color:rgba(235,248,255,.9);z-index:99999}
-  #brand img{width:26px;height:26px;border-radius:7px}
-  #status{position:absolute;right:44px;top:36px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(5,30,45,.45);border:1px solid rgba(190,235,255,.18);font-size:12.5px;color:var(--muted);backdrop-filter:blur(8px);z-index:99999}
-  #status i{width:8px;height:8px;border-radius:50%;background:#46e39a}
+  /* status & connection popover */
+  #brand{position:absolute;left:32px;top:36px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;letter-spacing:.2px;color:rgba(235,248,255,.92);z-index:99999}
+  #brand img{width:28px;height:28px;border-radius:8px}
+  #status{position:absolute;right:36px;top:34px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(5,30,45,.55);border:1px solid rgba(190,235,255,.18);font-size:12.5px;color:var(--ink);backdrop-filter:blur(8px);z-index:99999;cursor:pointer}
+  #status:hover{border-color:rgba(190,235,255,.35)}
+  #status i{width:8px;height:8px;border-radius:50%;background:#46e39a;flex:none}
   #status.off i{background:#ff6b6b}
+  #connPop{position:absolute;right:36px;top:78px;width:320px;padding:16px;border-radius:14px;background:rgba(16,20,30,.95);border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 48px rgba(0,0,0,.45);backdrop-filter:blur(12px);z-index:100000;display:none;color:#eef2f7}
+  #connPop.on{display:block}
+  #connPop h4{font-size:13.5px;font-weight:600;margin-bottom:10px}
+  .connRow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.07);font-size:12px;gap:8px}
+  .connRow span{color:#9aa4b5}
+  .connRow code{font-family:"Cascadia Mono",Consolas,monospace;font-size:11.5px;color:#e6edf7;user-select:text}
   /* dock */
-  #dock{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);display:flex;gap:6px;padding:7px;border-radius:16px;background:rgba(5,30,45,.5);border:1px solid rgba(190,235,255,.16);backdrop-filter:blur(10px);z-index:99999}
-  #dock button{all:unset;cursor:pointer;padding:8px 13px;border-radius:10px;font-size:12.5px;color:rgba(235,248,255,.85)}
+  #dock{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;max-width:calc(100vw - 24px);gap:4px;padding:6px;border-radius:16px;background:rgba(10,22,34,.72);border:1px solid rgba(190,235,255,.16);backdrop-filter:blur(10px);z-index:99999}
+  #dock button{all:unset;cursor:pointer;padding:8px 14px;border-radius:10px;font-size:12.5px;font-weight:500;color:rgba(235,248,255,.88);white-space:nowrap}
   #dock button:hover{background:rgba(190,235,255,.12)}
+  #dock button.primary{background:#eaf6ff;color:#0a2436;font-weight:600}
+  #dock button.primary:hover{background:#ffffff}
+  #outboxBadge{display:none;margin-left:6px;padding:1px 6px;border-radius:999px;background:#0c5470;color:#fff;font-size:11px;font-weight:600}
+  #outboxBadge.on{display:inline-block}
+  /* phone outbox drawer */
+  #outboxDrawer{position:fixed;right:24px;bottom:84px;width:340px;max-height:60vh;display:none;flex-direction:column;border-radius:16px;background:rgba(16,20,30,.96);border:1px solid rgba(255,255,255,.1);box-shadow:0 28px 60px rgba(0,0,0,.5);backdrop-filter:blur(12px);z-index:100000;color:#eef2f7;overflow:hidden}
+  #outboxDrawer.on{display:flex}
+  #outboxHead{display:flex;align-items:center;justify-content:space-between;padding:14px 16px;border-bottom:1px solid rgba(255,255,255,.08)}
+  #outboxHead h4{font-size:14px;font-weight:600}
+  #outboxHead .acts{display:flex;gap:6px}
+  #outboxList{padding:10px 12px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;min-height:80px}
+  .obEmpty{padding:20px 12px;text-align:center;font-size:12px;color:#8c96a8;line-height:1.45}
+  .obItem{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border-radius:10px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.06)}
+  .obMeta{min-width:0;flex:1}
+  .obMeta b{display:block;font-size:12.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .obMeta small{font-size:11px;color:#8c96a8}
+  .obBtns{display:flex;gap:6px;flex:none}
+  .obBtns a,.obBtns button{all:unset;cursor:pointer;padding:5px 9px;border-radius:7px;font-size:11.5px;font-weight:500;background:rgba(255,255,255,.09);color:#eef2f7}
+  .obBtns a:hover,.obBtns button:hover{background:rgba(255,255,255,.16)}
+  #dropOverlay{position:fixed;inset:0;display:none;place-items:center;background:rgba(8,32,48,.72);border:2px dashed rgba(143,211,255,.7);z-index:100005;pointer-events:none;font-size:18px;font-weight:600;color:#eaf6ff}
+  #dropOverlay.on{display:grid}
   /* cards */
   .card{position:absolute;left:0;top:0;transform-style:preserve-3d;cursor:grab;will-change:transform}
   .card.dragging{cursor:grabbing}
@@ -117,14 +145,35 @@
   <div id="marquee"></div>
 </div>
 <div id="brand"><img src="/static/icon.png" alt="">Send Master</div>
-<div id="status" class="off"><i></i><span id="statusText">Connecting…</span></div>
+<div id="status" class="off"><i></i><span id="statusText">Connecting</span></div>
+<div id="connPop">
+  <h4>Connect your phone</h4>
+  <div class="connRow"><span>Wi-Fi / LAN</span><code id="cWifi">—</code></div>
+  <div class="connRow"><span>Tailscale</span><code id="cTail">—</code></div>
+  <div class="connRow"><span>Bluetooth PAN</span><code id="cBt">—</code></div>
+  <div class="connRow"><span>USB (no Wi-Fi)</span><code>127.0.0.1:7777</code></div>
+  <div class="connRow"><span>Phone APK</span><code id="cGet">—</code></div>
+</div>
 <div id="dock">
+  <button class="primary" id="bSendPhone">Send to phone<span id="outboxBadge">0</span></button>
   <button id="bTidy">Tidy up</button>
   <button id="bFolder">Received folder</button>
   <button id="bClear">Clear desk</button>
   <button id="bFull">Full screen</button>
 </div>
-<div id="menu"><div data-a="open">Open</div><div data-a="reveal">Show in folder</div><div data-a="remove">Remove from desk</div></div>
+<div id="outboxDrawer">
+  <div id="outboxHead">
+    <h4>Send to phone</h4>
+    <div class="acts">
+      <button class="btn v" id="obPick">Choose files</button>
+      <button class="btn" id="obClose">Close</button>
+    </div>
+  </div>
+  <div id="outboxList"></div>
+</div>
+<input type="file" id="obFileIn" multiple style="display:none">
+<div id="dropOverlay">Drop files to send to phone</div>
+<div id="menu"><div data-a="open">Open</div><div data-a="download">Download copy</div><div data-a="push">Send to phone</div><div data-a="reveal">Show in folder</div><div data-a="remove">Remove from desk</div></div>
 <div id="modal"><div class="box">
   <h4>Name your new folder and choose where it belongs.</h4>
   <label><span>Folder name:</span><input id="fName" value="New collection"></label>
@@ -247,7 +296,18 @@ function connect(){
   const es = new EventSource('/events');
   es.onmessage = e => {
     const m = JSON.parse(e.data);
-    if(m.type==='hello'){ info=m; $('#status').classList.remove('off'); $('#statusText').textContent = `Ready · ${m.name} · ${(m.ips||[])[0]||'no Wi-Fi'}`; }
+    if(m.type==='hello'){
+      info=m; $('#status').classList.remove('off');
+      const t = m.transports || {};
+      const primary = (t.wifi&&t.wifi[0]) || (t.bluetooth&&t.bluetooth[0]) || (t.tailscale&&t.tailscale[0]) || (m.ips||[])[0] || 'USB 127.0.0.1';
+      const via = (t.wifi&&t.wifi[0]) ? 'Wi-Fi' : (t.bluetooth&&t.bluetooth[0]) ? 'Bluetooth' : (t.tailscale&&t.tailscale[0]) ? 'Tailscale' : 'USB';
+      $('#statusText').textContent = `Ready · ${m.name} · ${via} ${primary}`;
+      $('#cWifi').textContent = (t.wifi&&t.wifi[0]) ? `${t.wifi[0]}:${m.port}` : 'Not connected';
+      $('#cTail').textContent = (t.tailscale&&t.tailscale[0]) ? `${t.tailscale[0]}:${m.port}` : 'Not active';
+      $('#cBt').textContent = (t.bluetooth&&t.bluetooth[0]) ? `${t.bluetooth[0]}:${m.port}` : 'Tether off';
+      $('#cGet').textContent = primary && !primary.startsWith('USB') ? `http://${primary}:${m.port}/get` : `http://127.0.0.1:${m.port}/get`;
+    }
+    if(m.type==='outbox_added' || m.type==='outbox_removed'){ refreshOutbox(); }
     if(m.type==='incoming'){ if(!cards.has(m.card.id)){ const c=makeCard(m.card); flyIn(c);} toast(`Incoming from ${m.card.from}…`); }
     if(m.type==='progress'){ const c=cards.get(m.id); const bar=c&&c.inner.querySelector('.prog i'); if(bar) bar.style.width=(m.p*100).toFixed(1)+'%'; }
     if(m.type==='landed'){ land(m.card); }
@@ -290,8 +350,8 @@ let panel=null;
 function showPanel(cx,cy,n){
   hidePanel();
   panel=document.createElement('div'); panel.className='panel';
-  panel.innerHTML=`<small>Your group</small><h3>◈ ${n} together.</h3><p>Drag your stack anywhere on the desk, or save it as a folder.</p>
-    <div class="row"><button class="btn" data-a="back">↩ Put back</button><button class="btn v" data-a="save">Save folder…</button><button class="btn r" data-a="rm">Remove</button></div>
+  panel.innerHTML=`<small>Your group</small><h3>${n} items</h3><p>Drag this stack anywhere on the desk, or save it as a folder.</p>
+    <div class="row"><button class="btn" data-a="back">Put back</button><button class="btn v" data-a="save">Save folder</button><button class="btn r" data-a="rm">Remove</button></div>
     <div class="foot">Originals stay in your received folder.</div>`;
   document.body.appendChild(panel);
   const px = Math.min(W()-310, Math.max(20, cx*W()-145)), py = Math.max(70, cy*H()-260);
@@ -354,7 +414,15 @@ desk.addEventListener('pointerup',()=>{ if(!mStart) return; mStart=null; mq.styl
 const menu=$('#menu'); let menuId=null;
 function showMenu(x,y,id){ menuId=id; Object.assign(menu.style,{display:'block',left:x+'px',top:y+'px'}); }
 function hideMenu(){ menu.style.display='none'; }
-menu.onclick=e=>{ const a=e.target.dataset.a; if(a==='open') post('/api/open',{id:menuId}); if(a==='reveal') post('/api/reveal',{id:menuId}); if(a==='remove') removeCards([menuId]); hideMenu(); };
+menu.onclick=e=>{
+  const a=e.target.dataset.a;
+  if(a==='open') post('/api/open',{id:menuId});
+  if(a==='download'){ const c=cards.get(menuId); if(c&&c.data.file){ const link=document.createElement('a'); link.href='/files/'+encodeURIComponent(c.data.file)+'?download=1'; link.download=c.data.file; link.click(); } else toast('Only files can be downloaded'); }
+  if(a==='push'){ post('/api/push-existing',{id:menuId}).then(r=>{ if(r.ok){ toast('Sent to phone outbox'); refreshOutbox(); $('#outboxDrawer').classList.add('on'); } }); }
+  if(a==='reveal') post('/api/reveal',{id:menuId});
+  if(a==='remove') removeCards([menuId]);
+  hideMenu();
+};
 
 function removeCards(ids){
   ids.forEach(id=>{const c=cards.get(id); if(!c) return; c.el.animate([{opacity:1},{opacity:0,filter:'blur(4px)'}],{duration:300}).onfinish=()=>{c.el.remove(); cards.delete(id); updateBody();};});
@@ -382,6 +450,62 @@ $('#bFull').onclick=()=>{ document.fullscreenElement ? document.exitFullscreen()
 addEventListener('keydown',e=>{ if(e.key==='Delete' && selected.size && $('#modal').style.display!=='grid') removeCards([...selected]); if(e.key==='Escape'){ hideMenu(); if(group) unstack(); } });
 
 let toastT; function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),2600); }
+
+// ---------- connection popover & PC->Phone outbox ----------
+$('#status').onclick = e => { e.stopPropagation(); $('#connPop').classList.toggle('on'); };
+document.addEventListener('click', e => { if(!$('#connPop').contains(e.target) && !$('#status').contains(e.target)) $('#connPop').classList.remove('on'); });
+
+let outboxItems = [];
+function renderOutbox(){
+  const badge = $('#outboxBadge');
+  badge.textContent = outboxItems.length;
+  badge.classList.toggle('on', outboxItems.length > 0);
+  const list = $('#outboxList');
+  if(!outboxItems.length){
+    list.innerHTML = '<div class="obEmpty">No files queued for your phone yet. Choose files or drag and drop them anywhere on the desk.</div>';
+    return;
+  }
+  list.innerHTML = outboxItems.map(it => {
+    const dl = it.file ? `<a href="/outbox/${encodeURIComponent(it.file)}?download=1" download="${esc(it.file)}">Download</a>` : '';
+    return `<div class="obItem"><div class="obMeta"><b>${esc(it.name)}</b><small>${fmtSize(it.size) || it.kind}</small></div><div class="obBtns">${dl}<button data-rm="${esc(it.id)}">Remove</button></div></div>`;
+  }).join('');
+  list.querySelectorAll('button[data-rm]').forEach(b => {
+    b.onclick = () => post('/api/outbox/remove', { id: b.dataset.rm }).then(refreshOutbox);
+  });
+}
+function refreshOutbox(){
+  fetch('/api/outbox').then(r=>r.json()).then(d=>{ outboxItems = d.items || []; renderOutbox(); }).catch(()=>{});
+}
+refreshOutbox();
+
+$('#bSendPhone').onclick = () => $('#outboxDrawer').classList.toggle('on');
+$('#obClose').onclick = () => $('#outboxDrawer').classList.remove('on');
+$('#obPick').onclick = () => $('#obFileIn').click();
+$('#obFileIn').onchange = async e => {
+  for(const f of e.target.files) await pushFileToPhone(f);
+  e.target.value = '';
+};
+
+async function pushFileToPhone(file){
+  toast(`Sending ${file.name} to phone outbox`);
+  const r = await fetch(`/api/push?name=${encodeURIComponent(file.name)}&mime=${encodeURIComponent(file.type||'application/octet-stream')}&size=${file.size}`, {
+    method: 'POST',
+    body: file
+  });
+  const j = await r.json();
+  if(j.ok){ toast(`${file.name} ready on phone`); refreshOutbox(); $('#outboxDrawer').classList.add('on'); }
+  else toast('Could not send ' + file.name);
+}
+
+let dragDepth = 0;
+document.addEventListener('dragenter', e => { if(e.dataTransfer && e.dataTransfer.types && e.dataTransfer.types.includes('Files')){ dragDepth++; $('#dropOverlay').classList.add('on'); } });
+document.addEventListener('dragleave', () => { dragDepth = Math.max(0, dragDepth - 1); if(!dragDepth) $('#dropOverlay').classList.remove('on'); });
+document.addEventListener('dragover', e => { if(e.dataTransfer && e.dataTransfer.types && e.dataTransfer.types.includes('Files')) e.preventDefault(); });
+document.addEventListener('drop', async e => {
+  if(!e.dataTransfer || !e.dataTransfer.files || !e.dataTransfer.files.length) return;
+  e.preventDefault(); dragDepth = 0; $('#dropOverlay').classList.remove('on');
+  for(const f of e.dataTransfer.files) await pushFileToPhone(f);
+});
 </script>
 </body>
 </html>

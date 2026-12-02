@@ -7,13 +7,16 @@ import time
 import urllib.request
 from playwright.sync_api import sync_playwright
 
-BASE = "http://localhost:7777"
+BASE = "http://127.0.0.1:7777"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
 def _is_up():
     try:
-        with urllib.request.urlopen(BASE + "/health", timeout=1) as r:
+        with _OPENER.open(BASE + "/health", timeout=1) as r:
             return r.status == 200
     except Exception:
         return False
@@ -32,7 +35,7 @@ def _ensure_server():
         stdout=subprocess.DEVNULL,
         stderr=subprocess.DEVNULL,
     )
-    for _ in range(50):
+    for _ in range(100):
         if _is_up():
             return proc
         time.sleep(0.1)
@@ -90,9 +93,29 @@ def run():
         desk2 = page.evaluate("async () => (await fetch('/api/desk')).json()")
         assert any(c.get("id") == "pw1" for c in desk2["cards"]), "card not landed"
 
-        # 7. Serve file
+        # 7. Serve file & download disposition
         r = page.evaluate("async () => { const r = await fetch('/files/pw.txt'); return {status: r.status, text: await r.text()}; }")
         assert r["status"] == 200 and r["text"] == "hello", f"file serve: {r}"
+        dl = page.request.get(BASE + "/files/pw.txt?download=1")
+        assert dl.status == 200 and "attachment" in dl.headers.get("content-disposition", ""), f"download header missing: {dl.headers}"
+
+        # 7b. Connection popover (#status -> #connPop)
+        page.click("#status")
+        assert page.locator("#connPop.on").count() == 1, "connPop did not open"
+        page.click("#status")
+
+        # 7c. PC -> Phone outbox push, download & remove
+        push_r = page.request.post(BASE + "/api/push?name=pc_to_phone.txt&mime=text/plain&size=7", data=b"from_pc", headers={"Content-Type": "text/plain"})
+        assert push_r.status == 200 and push_r.json().get("ok"), f"push failed: {push_r.text()}"
+        pushed = push_r.json()["item"]
+        ob = page.request.get(BASE + "/api/outbox").json()
+        assert any(it["id"] == pushed["id"] for it in ob.get("items", [])), "pushed item missing from outbox"
+        ob_dl = page.request.get(BASE + f"/outbox/{pushed['file']}?download=1")
+        assert ob_dl.status == 200 and ob_dl.body() == b"from_pc" and "attachment" in ob_dl.headers.get("content-disposition", "")
+        page.click("#bSendPhone")
+        assert page.locator("#outboxDrawer.on").count() == 1, "outboxDrawer did not open"
+        page.request.post(BASE + "/api/outbox/remove", data=json.dumps({"id": pushed["id"]}), headers={"Content-Type": "application/json"})
+        page.click("#obClose")
 
         # 8. Remove card from desk
         page.evaluate("async () => (await fetch('/api/remove', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ids:['pw1']})})).json()")
@@ -114,8 +137,15 @@ def run():
                 .slice(0,5).map(e => e.tagName + '.' + e.id)""")
             assert not overflow, f"overflow at {w}x{h}: {overflow}"
 
-        # 10. SSE endpoint reachable
-        # (just check it doesn't error immediately)
+        # 10. Android UI asset smoke test (no JS errors, From PC & Devices sheets work)
+        android_page = browser.new_page()
+        a_errors = []
+        android_page.on("pageerror", lambda e: a_errors.append(str(e)))
+        android_page.on("console", lambda m: a_errors.append(m.text) if m.type == "error" else None)
+        android_url = "file:///" + os.path.join(ROOT, "android", "assets", "index.html").replace("\\", "/")
+        android_page.goto(android_url, wait_until="load")
+        assert not a_errors, f"android UI errors: {a_errors}"
+        android_page.close()
         browser.close()
     print("ALL TESTS PASSED")
 

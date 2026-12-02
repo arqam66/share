@@ -39,7 +39,10 @@ const DESK_HTML = resolveDeskHtml();
 const DESK_HTML_IS_CONTENT = isSea && typeof DESK_HTML === 'string' && DESK_HTML.startsWith('<!');
 const PC_NAME = (process.env.SKS_NAME || `${os.userInfo().username}'s PC`).replace(/^./, c => c.toUpperCase());
 
+const OUTBOX_DIR = path.join(RECEIVE_DIR, '.outbox');
+const OUTBOX_FILE = path.join(RECEIVE_DIR, '.outbox.json');
 fs.mkdirSync(RECEIVE_DIR, { recursive: true });
+fs.mkdirSync(OUTBOX_DIR, { recursive: true });
 
 // ---------- desk state ----------
 let desk = { cards: [] };
@@ -51,6 +54,16 @@ function saveDesk() {
   saveTimer = setTimeout(() => fs.writeFile(DESK_FILE, JSON.stringify(desk, null, 1), () => {}), 300);
 }
 
+// ---------- outbox state (PC -> Phone) ----------
+let outbox = { items: [] };
+try { outbox = JSON.parse(fs.readFileSync(OUTBOX_FILE, 'utf8')); } catch { /* fresh outbox */ }
+outbox.items = (outbox.items || []).filter(it => it.kind === 'link' || it.kind === 'note' || (it.file && fs.existsSync(path.join(OUTBOX_DIR, it.file))));
+let outboxTimer = null;
+function saveOutbox() {
+  clearTimeout(outboxTimer);
+  outboxTimer = setTimeout(() => fs.writeFile(OUTBOX_FILE, JSON.stringify(outbox, null, 1), () => {}), 200);
+}
+
 // ---------- live events (SSE) ----------
 const clients = new Set();
 function broadcast(evt) {
@@ -59,15 +72,29 @@ function broadcast(evt) {
 }
 
 // ---------- helpers ----------
-function lanIPs() {
-  const out = [];
-  for (const list of Object.values(os.networkInterfaces())) {
-    for (const a of list || []) if (a.family === 'IPv4' && !a.internal) out.push(a.address);
-  }
-  // real Wi-Fi/LAN first; VPN ranges (Tailscale 100.64/10) last
-  const score = ip => /^192\.168\./.test(ip) ? 0 : /^10\./.test(ip) ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ? 2 : /^100\./.test(ip) ? 9 : 5;
-  return out.sort((a, b) => score(a) - score(b));
+function isTailscaleIp(ip) {
+  const m = /^100\.(\d+)\./.exec(ip);
+  if (!m) return false;
+  const b = Number(m[1]);
+  return b >= 64 && b <= 127;
 }
+function networkDetails() {
+  const wifi = [], tailscale = [], bluetooth = [], all = [];
+  for (const [iface, list] of Object.entries(os.networkInterfaces())) {
+    const isBt = /bluetooth|bnep|pan/i.test(iface);
+    for (const a of list || []) {
+      if (a.family !== 'IPv4' || a.internal) continue;
+      all.push(a.address);
+      if (isTailscaleIp(a.address)) tailscale.push(a.address);
+      else if (isBt || /^192\.168\.44\./.test(a.address)) bluetooth.push(a.address);
+      else wifi.push(a.address);
+    }
+  }
+  const score = ip => /^192\.168\./.test(ip) ? 0 : /^10\./.test(ip) ? 1 : /^172\.(1[6-9]|2\d|3[01])\./.test(ip) ? 2 : isTailscaleIp(ip) ? 9 : 5;
+  all.sort((a, b) => score(a) - score(b));
+  return { ips: all, transports: { wifi, bluetooth, tailscale, usb: '127.0.0.1' } };
+}
+function lanIPs() { return networkDetails().ips; }
 function safeName(name) {
   let n = path.basename(String(name || 'file')).replace(/[<>:"/\\|?*\x00-\x1f]/g, '_').trim();
   if (!n || n === '.' || n === '..') n = 'file';
@@ -157,8 +184,9 @@ const server = http.createServer(async (req, res) => {
       return fs.createReadStream(f).pipe(res);
     }
     if (p === '/events') {
-      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' });
-      res.write(`data: ${JSON.stringify({ type: 'hello', name: PC_NAME, ips: lanIPs(), port: PORT, dir: RECEIVE_DIR })}\n\n`);
+      res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive', 'Access-Control-Allow-Origin': '*' });
+      const net = networkDetails();
+      res.write(`data: ${JSON.stringify({ type: 'hello', name: PC_NAME, ips: net.ips, transports: net.transports, port: PORT, dir: RECEIVE_DIR })}\n\n`);
       clients.add(res);
       const ka = setInterval(() => res.write(': ka\n\n'), 20000);
       req.on('close', () => { clients.delete(res); clearInterval(ka); });
@@ -178,7 +206,10 @@ const server = http.createServer(async (req, res) => {
 <p style="margin:0;opacity:.7;max-width:300px">Tap the button, then open the downloaded file and tap <b>Install</b>.</p>
 <a href="/SendMaster.apk" style="padding:16px 34px;border-radius:999px;background:#9b7cff;color:#fff;text-decoration:none;font-weight:700;font-size:17px">Download app</a></body>`);
     }
-    if (p === '/api/info')return send(res, 200, { app: 'SendMaster', name: PC_NAME, port: PORT, ips: lanIPs() });
+    if (p === '/api/info') {
+      const net = networkDetails();
+      return send(res, 200, { app: 'SendMaster', name: PC_NAME, port: PORT, ips: net.ips, transports: net.transports });
+    }
     if (p === '/health') return send(res, 200, { status: 'ok', app: 'SendMaster', uptime: process.uptime(), port: PORT });
     if (p === '/api/desk' && req.method === 'GET') return send(res, 200, desk);
     if (p === '/api/desk' && req.method === 'POST') {
@@ -249,25 +280,108 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
 
-    if (p.startsWith('/files/')) {
-      const f = path.join(RECEIVE_DIR, path.basename(decodeURIComponent(p.slice(7))));
-      if (!fs.existsSync(f)) { res.writeHead(404); return res.end(); }
-      const st = fs.statSync(f);
-      const type = MIME[path.extname(f).toLowerCase()] || 'application/octet-stream';
+    function serveFile(filePath, forceDownload) {
+      if (!fs.existsSync(filePath)) { res.writeHead(404); return res.end(); }
+      const st = fs.statSync(filePath);
+      const type = MIME[path.extname(filePath).toLowerCase()] || 'application/octet-stream';
+      const baseHeaders = { 'Content-Type': type, 'Accept-Ranges': 'bytes', 'Access-Control-Allow-Origin': '*' };
+      if (forceDownload) {
+        const dlName = path.basename(filePath).replace(/["\r\n]/g, '_');
+        baseHeaders['Content-Disposition'] = `attachment; filename="${dlName}"`;
+      }
       const range = req.headers.range;
       if (range) {
         const [s, e] = range.replace('bytes=', '').split('-');
         const start = Number(s); const end = e ? Number(e) : st.size - 1;
-        res.writeHead(206, { 'Content-Type': type, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Accept-Ranges': 'bytes', 'Content-Length': end - start + 1 });
-        return fs.createReadStream(f, { start, end }).pipe(res);
+        res.writeHead(206, { ...baseHeaders, 'Content-Range': `bytes ${start}-${end}/${st.size}`, 'Content-Length': end - start + 1 });
+        return fs.createReadStream(filePath, { start, end }).pipe(res);
       }
-      res.writeHead(200, { 'Content-Type': type, 'Content-Length': st.size, 'Accept-Ranges': 'bytes' });
-      return fs.createReadStream(f).pipe(res);
+      res.writeHead(200, { ...baseHeaders, 'Content-Length': st.size });
+      return fs.createReadStream(filePath).pipe(res);
+    }
+
+    if (p.startsWith('/files/')) {
+      const f = path.join(RECEIVE_DIR, path.basename(decodeURIComponent(p.slice(7))));
+      return serveFile(f, url.searchParams.get('download') === '1');
+    }
+
+    if (p === '/api/outbox' && req.method === 'GET') {
+      return send(res, 200, { items: outbox.items });
+    }
+
+    if (p.startsWith('/outbox/')) {
+      const f = path.join(OUTBOX_DIR, path.basename(decodeURIComponent(p.slice(8))));
+      return serveFile(f, url.searchParams.get('download') === '1');
+    }
+
+    if (p === '/api/outbox/remove' && req.method === 'POST') {
+      const b = await readJson(req);
+      const ids = new Set(b.ids || (b.id ? [b.id] : []));
+      for (const it of outbox.items) {
+        if (ids.has(it.id) && it.file) fs.unlink(path.join(OUTBOX_DIR, it.file), () => {});
+      }
+      outbox.items = outbox.items.filter(it => !ids.has(it.id));
+      saveOutbox();
+      broadcast({ type: 'outbox_removed', ids: [...ids] });
+      return send(res, 200, { ok: true });
     }
 
     // ---- desk actions (only from this PC) ----
     const local = ['127.0.0.1', '::1', '::ffff:127.0.0.1'].includes(req.socket.remoteAddress);
-    if (p.startsWith('/api/') && !local && ['/api/open', '/api/reveal', '/api/save-folder', '/api/remove', '/api/open-dir'].includes(p)) return send(res, 403, { ok: false });
+    if (p.startsWith('/api/') && !local && ['/api/open', '/api/reveal', '/api/save-folder', '/api/remove', '/api/open-dir', '/api/push', '/api/push-existing'].includes(p)) return send(res, 403, { ok: false });
+
+    if (p === '/api/push' && req.method === 'POST') {
+      const ct = String(req.headers['content-type'] || '');
+      if (ct.includes('application/json')) {
+        const b = await readJson(req);
+        const text = String(b.text || '').slice(0, 20000);
+        if (!text.trim()) return send(res, 400, { ok: false, error: 'empty' });
+        const m = text.match(/https?:\/\/[^\s]+/i);
+        const item = { id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), kind: m ? 'link' : 'note', text, url: m ? m[0] : null, name: m ? new URL(m[0]).hostname.replace(/^www\./, '') : 'Note', from: PC_NAME, ts: Date.now() };
+        outbox.items.unshift(item); saveOutbox();
+        broadcast({ type: 'outbox_added', item });
+        return send(res, 200, { ok: true, item });
+      }
+      const name = safeName(decodeURIComponent(url.searchParams.get('name') || 'file'));
+      const mime = url.searchParams.get('mime') || MIME[path.extname(name).toLowerCase()] || 'application/octet-stream';
+      const total = Math.max(0, Number(req.headers['content-length'] || url.searchParams.get('size') || 0));
+      const dest = uniquePath(OUTBOX_DIR, name);
+      const tmp = dest + '.part';
+      const out = fs.createWriteStream(tmp);
+      let got = 0;
+      req.on('data', c => { got += c.length; });
+      req.pipe(out);
+      out.on('finish', () => {
+        if (total && got < total) { fs.unlink(tmp, () => {}); return send(res, 400, { ok: false, error: 'incomplete' }); }
+        fs.renameSync(tmp, dest);
+        const item = { id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: path.basename(dest), file: path.basename(dest), mime, kind: kindOf(mime, name), size: got, from: PC_NAME, ts: Date.now() };
+        outbox.items.unshift(item); saveOutbox();
+        broadcast({ type: 'outbox_added', item });
+        console.log(`[pushed] ${item.name} (${(got / 1048576).toFixed(2)} MB) -> phone outbox`);
+        send(res, 200, { ok: true, item });
+      });
+      req.on('aborted', () => { out.destroy(); fs.unlink(tmp, () => {}); });
+      return;
+    }
+
+    if (p === '/api/push-existing' && req.method === 'POST') {
+      const b = await readJson(req);
+      const c = desk.cards.find(x => x.id === b.id);
+      if (!c) return send(res, 404, { ok: false });
+      let item;
+      if (c.file) {
+        const src = path.join(RECEIVE_DIR, c.file);
+        if (!fs.existsSync(src)) return send(res, 404, { ok: false });
+        const dest = uniquePath(OUTBOX_DIR, c.file);
+        fs.copyFileSync(src, dest);
+        item = { id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: path.basename(dest), file: path.basename(dest), mime: c.mime || 'application/octet-stream', kind: c.kind || kindOf(c.mime, c.file), size: fs.statSync(dest).size, from: PC_NAME, ts: Date.now() };
+      } else {
+        item = { id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), kind: c.kind || 'note', text: c.text, url: c.url || null, name: c.name || 'Note', from: PC_NAME, ts: Date.now() };
+      }
+      outbox.items.unshift(item); saveOutbox();
+      broadcast({ type: 'outbox_added', item });
+      return send(res, 200, { ok: true, item });
+    }
 
     if (p === '/api/open' && req.method === 'POST') {
       const b = await readJson(req);
@@ -315,6 +429,9 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
+server.requestTimeout = 0;
+server.headersTimeout = 60000;
+server.keepAliveTimeout = 60000;
 server.on('error', e => {
   if (e.code === 'EADDRINUSE') { console.log('Send Master is already running on port ' + PORT + '. Opening desk...'); try { openWithShell(`http://localhost:${PORT}`); } catch {} process.exit(0); }
   throw e;

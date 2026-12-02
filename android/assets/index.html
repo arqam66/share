@@ -5,21 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Send Master</title>
 <style>
-  :root{--top:28px;--bottom:20px;--violet:#8b6cff;--violet2:#6d4dff;--ink:#f3f1ff;--muted:rgba(232,228,255,.62);--line:rgba(255,255,255,.1)}
+  :root{--top:28px;--bottom:20px;--accent:#7cc7ff;--ink:#f3f4f6;--muted:rgba(243,244,246,.62);--line:rgba(255,255,255,.08)}
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-  html,body{height:100%;overflow:hidden;background:#16113a;color:var(--ink);font-family:"SamsungOne","Roboto","Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
-  #bg{position:fixed;inset:0;background:linear-gradient(180deg,#1d1550 0%,#2b1b6e 42%,#1a1f63 72%,#0f1440 100%)}
-  #orb{position:fixed;left:50%;top:58%;width:520px;height:520px;margin:-260px 0 0 -260px;border-radius:50%;
-    background:radial-gradient(circle,rgba(120,140,255,.55) 0%,rgba(139,108,255,.25) 35%,rgba(40,30,120,0) 68%);filter:blur(30px);animation:breathe 6s ease-in-out infinite;pointer-events:none}
-  @keyframes breathe{50%{transform:scale(1.12);opacity:.8}}
-  #grain{position:fixed;inset:0;opacity:.05;pointer-events:none;background-image:radial-gradient(rgba(255,255,255,.9) 1px,transparent 1px);background-size:3px 3px}
-  .screen{position:fixed;inset:0;padding:calc(var(--top) + 10px) 22px calc(var(--bottom) + 18px);display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateY(14px);transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1)}
+  html,body{height:100%;overflow:hidden;background:#111317;color:var(--ink);font-family:"SamsungOne","Roboto","Segoe UI",system-ui,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+  #bg{position:fixed;inset:0;background:#111317}
+  #orb{display:none}
+  #grain{display:none}
+  .screen{position:fixed;inset:0;padding:calc(var(--top) + 12px) 20px calc(var(--bottom) + 16px);display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateY(12px);transition:opacity .3s,transform .35s cubic-bezier(.2,.8,.2,1)}
   .screen.on{opacity:1;pointer-events:auto;transform:none}
   button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-  .pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 22px;border-radius:999px;font-size:15px;font-weight:600;transition:transform .15s,filter .15s}
-  .pill:active{transform:scale(.96)}
-  .pill.primary{background:linear-gradient(180deg,#9b80ff,#7656ff);box-shadow:0 10px 30px -8px rgba(123,92,255,.8),inset 0 1px 0 rgba(255,255,255,.35)}
-  .pill.ghost{background:rgba(255,255,255,.09);border:1px solid rgba(255,255,255,.12)}
+  .pill{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:48px;padding:0 20px;border-radius:14px;font-size:15px;font-weight:600;transition:transform .12s,background .15s}
+  .pill:active{transform:scale(.97)}
+  .pill.primary{background:#f3f4f6;color:#111317}
+  .pill.ghost{background:#181b21;border:1px solid var(--line);color:var(--ink)}
   .pill.small{height:38px;padding:0 16px;font-size:13.5px}
   /* top bar */
   .bar{display:flex;align-items:center;justify-content:space-between;min-height:44px}
@@ -38,10 +36,9 @@
   .dev span{max-width:76px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   /* home hero */
   .hero{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-  .heroIcon{width:118px;height:118px;border-radius:30px;box-shadow:0 30px 60px -18px rgba(90,70,255,.8);animation:float 5s ease-in-out infinite}
-  @keyframes float{50%{transform:translateY(-8px) rotate(-2deg)}}
-  .hero h2{margin-top:30px;font-size:27px;line-height:1.15;font-weight:700;letter-spacing:-.4px}
-  .hero p{margin-top:10px;font-size:14.5px;line-height:1.45;color:var(--muted);max-width:300px}
+  .heroIcon{width:96px;height:96px;border-radius:24px;border:1px solid var(--line)}
+  .hero h2{margin-top:24px;font-size:26px;line-height:1.15;font-weight:600;letter-spacing:-.4px}
+  .hero p{margin-top:8px;font-size:14px;line-height:1.45;color:var(--muted);max-width:300px}
   .actions{display:grid;gap:10px}
   .actions .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
   .tip{margin-top:14px;text-align:center;font-size:12px;color:rgba(232,228,255,.45)}
@@ -117,7 +114,13 @@
   /* sheet */
   #scrim{position:fixed;inset:0;background:rgba(5,3,20,.5);opacity:0;pointer-events:none;transition:.3s}
   #scrim.on{opacity:1;pointer-events:auto}
-  .sheet{position:fixed;left:0;right:0;bottom:0;padding:16px 20px calc(var(--bottom) + 18px);border-radius:26px 26px 0 0;background:#1d1748;border-top:1px solid rgba(255,255,255,.08);transform:translateY(105%);transition:transform .4s cubic-bezier(.2,.8,.2,1);max-height:82vh;overflow-y:auto}
+  .sheet{position:fixed;left:0;right:0;bottom:0;padding:16px 20px calc(var(--bottom) + 18px);border-radius:24px 24px 0 0;background:#181b21;border-top:1px solid var(--line);transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.8,.2,1);max-height:82vh;overflow-y:auto}
+  .inboxItem{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:14px;background:#111317;border:1px solid var(--line);margin-top:10px}
+  .inboxMeta{min-width:0;flex:1}
+  .inboxMeta b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .inboxMeta small{font-size:12px;color:var(--muted)}
+  .badgeCount{display:none;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--accent);color:#111317;font-size:11.5px;font-weight:700;line-height:20px;text-align:center}
+  .badgeCount.on{display:inline-block}
   .sheet.on{transform:none}
   .sheet .grab{width:38px;height:4px;border-radius:2px;background:rgba(255,255,255,.25);margin:0 auto 14px}
   .sheet h4{font-size:18px;font-weight:700}
@@ -149,17 +152,17 @@
   <div class="slides">
     <div class="slide on" data-i="0">
       <img class="heroIcon" src="icon.png" alt="">
-      <h2>A little magic.<br>Between your devices.</h2>
-      <p>Photos, videos, links and papers. Make a soft wrist flick or swipe the paper upward, and watch it land on your PC.</p>
+      <h2>Send between<br>phone and PC</h2>
+      <p>Photos, videos, links and documents over Wi-Fi, Tailscale, Bluetooth tethering, or USB cable.</p>
     </div>
     <div class="slide" data-i="1">
       <div class="pcArt"><div class="scr"></div><div class="base"></div><div class="ph"></div></div>
-      <h2>Give your PC<br>a little magic.</h2>
-      <p>On your PC, open <b>Send Master</b> from the desktop. Keep the phone and PC on the same Wi-Fi, or plug in the USB cable.</p>
+      <h2>Connect without<br>setup friction</h2>
+      <p>Open <b>Send Master</b> on your PC. Connect over the same Wi-Fi, Tailscale, Bluetooth tethering, or USB.</p>
     </div>
     <div class="slide" data-i="2">
-      <h2 style="margin-top:0">Where shall it fly?</h2>
-      <p>Choose a nearby PC. Yours only needs to be open.</p>
+      <h2 style="margin-top:0">Choose your PC</h2>
+      <p>Select a discovered PC or add its Tailscale or LAN address.</p>
       <div class="devList" id="onbDevs"></div>
     </div>
   </div>
@@ -170,14 +173,17 @@
 <!-- ============ HOME ============ -->
 <section class="screen" id="home">
   <div class="bar">
-    <div class="brand"><b>Send Master</b><span>A little magic, every time.</span></div>
-    <button class="iconbtn" id="openDevices" aria-label="Devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 15.8a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg></button>
+    <div class="brand"><b>Send Master</b><span>Wi-Fi · Tailscale · Bluetooth · USB</span></div>
+    <div style="display:flex;gap:8px">
+      <button class="iconbtn" id="openInbox" aria-label="From PC" style="width:auto;padding:0 12px;border-radius:999px;display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600">From PC <span class="badgeCount" id="inBadge">0</span></button>
+      <button class="iconbtn" id="openDevices" aria-label="Devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 15.8a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg></button>
+    </div>
   </div>
   <div class="devices" id="devRow"></div>
   <div class="hero">
     <img class="heroIcon" src="icon.png" alt="">
-    <h2>Give it a little flick.</h2>
-    <p id="homeSub">Pick something, then flick your wrist or swipe it up. It lands on your PC.</p>
+    <h2>Ready to transfer</h2>
+    <p id="homeSub">Pick photos, videos or files to send to your PC, or open From PC to download files sent to your phone.</p>
   </div>
   <div class="actions">
     <button class="pill primary" id="bMedia"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg>Photos &amp; videos</button>
@@ -227,7 +233,15 @@
   <div class="devList" id="sheetDevs"></div>
   <div class="field"><input id="ipIn" inputmode="decimal" placeholder="Add PC by address, e.g. 192.168.1.20"><button class="pill ghost small" id="ipAdd">Add</button></div>
   <div class="toggle"><div><b>Wrist flick</b><small>Send by flicking the phone, not just swiping.</small></div><div class="sw" id="swFlick"></div></div>
-  <div class="help">Can't see your PC? Check both are on the same Wi-Fi, and allow "Node.js" in the Windows firewall prompt on the PC. A USB cable with debugging on also works.</div>
+  <div class="help">Works over Wi-Fi, Tailscale (enter your PC's 100.x.x.x address), Bluetooth tethering, or USB cable (<code>adb reverse tcp:7777 tcp:7777</code> with 127.0.0.1).</div>
+</div>
+<div class="sheet" id="inboxSheet">
+  <div class="grab"></div>
+  <div style="display:flex;align-items:center;justify-content:space-between">
+    <div><h4>From PC</h4><div class="sub">Files pushed from your PC. Saved to Downloads/Send Master.</div></div>
+    <button class="pill ghost small" id="inRefresh">Refresh</button>
+  </div>
+  <div id="inboxList"></div>
 </div>
 <div class="sheet" id="textSheet">
   <div class="grab"></div>
@@ -249,8 +263,10 @@ if(!NATIVE){
     pickMedia(){ setTimeout(()=>SKSCB.onItems(JSON.stringify([{id:'m1',kind:'image',name:'IMG_2041.jpg',thumb:fake(1,600,800,20)},{id:'m2',kind:'image',name:'IMG_2042.jpg',thumb:fake(2,800,600,200)},{id:'m3',kind:'video',name:'VID_0007.mp4',thumb:fake(3,600,900,280)}])),300) },
     pickFiles(){ setTimeout(()=>SKSCB.onItems(JSON.stringify([{id:'d1',kind:'doc',name:'Offer_Sheet_Final.pdf',size:482000,mime:'application/pdf'}])),300) },
     addText(t){ SKSCB.onItems(JSON.stringify([{id:'t'+Date.now(),kind:/https?:\/\//.test(t)?'link':'note',name:'Link',text:t}])) },
-    discover(){ setTimeout(()=>SKSCB.onDevices(JSON.stringify([{name:"Mehul's PC",host:'127.0.0.1',port:7777,via:'USB'}])),900) },
+    discover(){ setTimeout(()=>SKSCB.onDevices(JSON.stringify([{name:"My PC",host:'127.0.0.1',port:7777,via:'USB'}])),900) },
     send(id){ let p=0; const t=setInterval(()=>{p+=.25; SKSCB.onProgress(id,Math.min(1,p)); if(p>=1){clearInterval(t); SKSCB.onSent(id,true,'')}},150) },
+    fetchOutbox(){ SKSCB.onOutbox(JSON.stringify([]), true); },
+    downloadFromPc(id){ SKSCB.onDownloaded(id, true, 'Saved to Downloads/Send Master'); },
     forget(){}, deviceName(){ return 'Galaxy Z Flip7' }, haptic(){}, toast(m){ toast(m) }, close(){}
   };
 }
@@ -300,7 +316,7 @@ function renderDevices(){
   $('#devRow').querySelectorAll('.dev[data-i]').forEach(el=>el.onclick=()=>choose(list[+el.dataset.i]));
   $('#addDev').onclick=()=>openSheet('#devSheet');
   // lists
-  const item = (d,i)=>`<div class="devItem ${sameDev(d,target)?'on':''}" data-i="${i}">${ICON_PC}<div><b>${esc(d.name)}</b><small>${d.stale?'Not found right now':d.via==='USB'?'Connected by USB cable':d.via==='Tailscale'?'Away from home · via Tailscale':'Same Wi-Fi · '+esc(d.host)}</small></div><div class="tick"></div></div>`;
+  const item = (d,i)=>`<div class="devItem ${sameDev(d,target)?'on':''}" data-i="${i}">${ICON_PC}<div><b>${esc(d.name)}</b><small>${d.stale?'Not found right now':d.via==='USB'?'USB cable · 127.0.0.1':d.via==='Tailscale'?'Tailscale · '+esc(d.host):d.via==='Bluetooth'?'Bluetooth · '+esc(d.host):'Wi-Fi · '+esc(d.host)}</small></div><div class="tick"></div></div>`;
   const html = list.map(item).join('') + (searching ? '<div class="searching"><div class="spin"></div>Looking for nearby PCs…</div>' : (list.length?'':'<div class="searching">No PC found yet. Open Send Master on your PC.</div>'));
   ['#onbDevs','#sheetDevs'].forEach(s=>{ $(s).innerHTML = html; $(s).querySelectorAll('.devItem').forEach(el=>el.onclick=()=>choose(list[+el.dataset.i])); });
   // chip
@@ -503,10 +519,51 @@ try{ galleryState(SKS.galleryFlickOn ? SKS.galleryFlickOn() : false); }catch(e){
 // ---------------------------------------------------------------------------
 // Start
 // ---------------------------------------------------------------------------
+function targetHosts(){
+  if(!target) return '127.0.0.1';
+  return [...new Set([target.host, ...(target.ips||[]).filter(ip=>!/^172\./.test(ip)), '127.0.0.1'])].join(',');
+}
+let outboxItems = [], dlState = {};
+function renderInbox(){
+  const b = $('#inBadge'); b.textContent = outboxItems.length; b.classList.toggle('on', outboxItems.length > 0);
+  const el = $('#inboxList');
+  if(!outboxItems.length){
+    el.innerHTML = '<div class="searching">No files pushed from your PC yet.</div>';
+    return;
+  }
+  el.innerHTML = outboxItems.map(it => {
+    const st = dlState[it.id] || '';
+    const btn = it.file ? `<button class="pill primary small" data-dl="${esc(it.id)}">${st || 'Download'}</button>` : '';
+    const meta = it.file ? `${fmtSize(it.size)} · ${esc(it.kind)}` : esc((it.text||'').slice(0, 60));
+    return `<div class="inboxItem"><div class="inboxMeta"><b>${esc(it.name)}</b><small>${meta}</small></div>${btn}</div>`;
+  }).join('');
+  el.querySelectorAll('button[data-dl]').forEach(btn => {
+    btn.onclick = () => {
+      const it = outboxItems.find(x => x.id === btn.dataset.dl);
+      if(!it || !it.file) return;
+      dlState[it.id] = '0%'; renderInbox();
+      SKS.downloadFromPc(it.id, targetHosts(), target ? target.port : 7777, it.file, it.mime || 'application/octet-stream');
+    };
+  });
+}
+function refreshInbox(){
+  if(!target) return;
+  try{ SKS.fetchOutbox && SKS.fetchOutbox(targetHosts(), target.port || 7777); }catch(e){}
+}
+$('#openInbox').onclick = () => { openSheet('#inboxSheet'); refreshInbox(); };
+$('#inRefresh').onclick = refreshInbox;
+SKSCB.onOutbox = (items, ok) => { if(ok !== false){ outboxItems = Array.isArray(items) ? items : []; renderInbox(); } };
+SKSCB.onDownloadProgress = (id, p) => { dlState[id] = Math.round(p * 100) + '%'; renderInbox(); };
+SKSCB.onDownloaded = (id, ok, msg) => {
+  dlState[id] = ok ? 'Saved' : 'Retry';
+  renderInbox();
+  toast(ok ? (msg || 'Saved to Downloads/Send Master') : ('Download failed: ' + msg));
+};
+
 renderDevices();
 if(LS.get('sks.onboarded',false)) { if(current!=='flick') show('home'); } else { show('onb'); go(0); }
 discover();
-setInterval(()=>{ if(current==='home' && !document.querySelector('.sheet.on')) { searching=false; discover(); } }, 15000);
+setInterval(()=>{ if(current==='home' && !document.querySelector('.sheet.on')) { searching=false; discover(); refreshInbox(); } }, 15000);
 </script>
 </body>
 </html>
