@@ -173,10 +173,10 @@
 <!-- ============ HOME ============ -->
 <section class="screen" id="home">
   <div class="bar">
-    <div class="brand"><b>Send Master</b><span>Wi-Fi · Tailscale · Bluetooth · USB</span></div>
-    <div style="display:flex;gap:8px">
-      <button class="iconbtn" id="openInbox" aria-label="From PC" style="width:auto;padding:0 12px;border-radius:999px;display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600">From PC <span class="badgeCount" id="inBadge">0</span></button>
-      <button class="iconbtn" id="openDevices" aria-label="Devices"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 15.8a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg></button>
+    <div class="brand"><b>Send Master</b><span id="navVia">Wi-Fi · Tailscale · BT · USB</span></div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <button class="iconbtn" id="openInbox" aria-label="From PC" style="width:auto;padding:0 12px;border-radius:12px;display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600">From PC <span class="badgeCount" id="inBadge">0</span></button>
+      <button class="iconbtn" id="openDevices" aria-label="Choose connection" style="width:auto;padding:0 12px;border-radius:12px;display:flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" style="width:16px;height:16px"><path d="M5 12.5a10 10 0 0 1 14 0"/><path d="M8.5 15.8a5 5 0 0 1 7 0"/><circle cx="12" cy="19" r="1.2" fill="currentColor"/></svg>Connect</button>
     </div>
   </div>
   <div class="devices" id="devRow"></div>
@@ -228,8 +228,15 @@
 <div id="scrim"></div>
 <div class="sheet" id="devSheet">
   <div class="grab"></div>
-  <h4>Where shall it fly?</h4>
-  <div class="sub">Choose a nearby PC. Send Master must be open on it.</div>
+  <h4>Choose connection</h4>
+  <div class="sub">Pick a discovered PC or choose how to connect (Wi-Fi, Tailscale, Bluetooth, USB).</div>
+  <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:12px" id="viaPills">
+    <button class="pill ghost small" data-via="All">All</button>
+    <button class="pill ghost small" data-via="Wi-Fi">Wi-Fi</button>
+    <button class="pill ghost small" data-via="Tailscale">Tailscale</button>
+    <button class="pill ghost small" data-via="Bluetooth">Bluetooth</button>
+    <button class="pill ghost small" data-via="USB">USB</button>
+  </div>
   <div class="devList" id="sheetDevs"></div>
   <div class="field"><input id="ipIn" inputmode="decimal" placeholder="Add PC by address, e.g. 192.168.1.20"><button class="pill ghost small" id="ipAdd">Add</button></div>
   <div class="toggle"><div><b>Wrist flick</b><small>Send by flicking the phone, not just swiping.</small></div><div class="sw" id="swFlick"></div></div>
@@ -307,8 +314,24 @@ function discover(){
   SKS.discover(extra);
 }
 function sameDev(a,b){ return a && b && a.host===b.host && a.port===b.port; }
+let viaFilter = LS.get('sks.viaFilter', 'All');
+function renderViaPills(){
+  document.querySelectorAll('#viaPills button').forEach(b => {
+    const on = b.dataset.via === viaFilter;
+    b.classList.toggle('primary', on);
+    b.classList.toggle('ghost', !on);
+  });
+}
+document.querySelectorAll('#viaPills button').forEach(b => {
+  b.onclick = () => { viaFilter = b.dataset.via; LS.set('sks.viaFilter', viaFilter); renderViaPills(); renderDevices(); };
+});
+renderViaPills();
+
 function renderDevices(){
-  const list = devices.length ? devices : (target ? [Object.assign({stale:true},target)] : []);
+  const rawList = devices.length ? devices : (target ? [Object.assign({stale:true},target)] : []);
+  const list = viaFilter === 'All' ? rawList : rawList.filter(d => d.via === viaFilter);
+  const nv = $('#navVia');
+  if(nv) nv.textContent = target ? `${target.via} · ${target.host}` : 'Wi-Fi · Tailscale · BT · USB';
   // home row
   $('#devRow').innerHTML = `<div class="dev"><div class="c">${ICON_PH}</div><span>This phone</span></div>` +
     list.map((d,i)=>`<div class="dev ${sameDev(d,target)?'on':''}" data-i="${i}"><div class="c">${ICON_PC}${d.stale?'':'<i></i>'}</div><span>${esc(d.name)}</span></div>`).join('') +

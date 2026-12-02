@@ -99,10 +99,12 @@ def run():
         dl = page.request.get(BASE + "/files/pw.txt?download=1")
         assert dl.status == 200 and "attachment" in dl.headers.get("content-disposition", ""), f"download header missing: {dl.headers}"
 
-        # 7b. Connection popover (#status -> #connPop)
-        page.click("#status")
-        assert page.locator("#connPop.on").count() == 1, "connPop did not open"
-        page.click("#status")
+        # 7b. Navbar Choose connection popover (#bConn -> #connPop)
+        page.click("#bConn")
+        assert page.locator("#connPop.on").count() == 1, "connPop did not open from navbar"
+        page.click('.connRow[data-mode="usb"]')
+        assert "USB 127.0.0.1" in page.locator("#statusText").inner_text(), "USB mode not reflected in status"
+        page.click("#bConn")
 
         # 7c. PC -> Phone outbox push, download & remove
         push_r = page.request.post(BASE + "/api/push?name=pc_to_phone.txt&mime=text/plain&size=7", data=b"from_pc", headers={"Content-Type": "text/plain"})

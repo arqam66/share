@@ -39,18 +39,27 @@
   #tagline p{margin-top:14px;font-size:14px;color:var(--muted);letter-spacing:.3px}
   body.has-cards #tagline{opacity:.18}
   body.has-cards #tagline p{opacity:0}
-  /* status & connection popover */
-  #brand{position:absolute;left:32px;top:36px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14px;letter-spacing:.2px;color:rgba(235,248,255,.92);z-index:99999}
-  #brand img{width:28px;height:28px;border-radius:8px}
-  #status{position:absolute;right:36px;top:34px;display:flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;background:rgba(5,30,45,.55);border:1px solid rgba(190,235,255,.18);font-size:12.5px;color:var(--ink);backdrop-filter:blur(8px);z-index:99999;cursor:pointer}
-  #status:hover{border-color:rgba(190,235,255,.35)}
-  #status i{width:8px;height:8px;border-radius:50%;background:#46e39a;flex:none}
+  /* top navbar & connection popover */
+  #navbar{position:fixed;left:16px;right:28px;top:28px;min-height:48px;padding:6px 12px;border-radius:14px;background:rgba(10,22,34,.72);border:1px solid rgba(190,235,255,.16);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;z-index:99999}
+  .navLeft,.navRight{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  #brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;letter-spacing:.2px;color:rgba(235,248,255,.95);padding-left:2px}
+  #brand img{width:26px;height:26px;border-radius:7px}
+  #status{display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(190,235,255,.12);font-size:12px;color:var(--ink);cursor:pointer}
+  #status:hover{border-color:rgba(190,235,255,.32)}
+  #status i{width:7px;height:7px;border-radius:50%;background:#46e39a;flex:none}
   #status.off i{background:#ff6b6b}
-  #connPop{position:absolute;right:36px;top:78px;width:320px;padding:16px;border-radius:14px;background:rgba(16,20,30,.95);border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 48px rgba(0,0,0,.45);backdrop-filter:blur(12px);z-index:100000;display:none;color:#eef2f7}
+  .navBtn{all:unset;cursor:pointer;padding:7px 13px;border-radius:9px;font-size:12.5px;font-weight:500;color:rgba(235,248,255,.9);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.1);white-space:nowrap}
+  .navBtn:hover{background:rgba(255,255,255,.15)}
+  .navBtn.primary{background:#eaf6ff;color:#0a2436;border-color:transparent;font-weight:600}
+  .navBtn.primary:hover{background:#ffffff}
+  #connPop{position:fixed;right:28px;top:84px;width:336px;max-width:calc(100vw - 24px);padding:16px;border-radius:14px;background:rgba(16,20,30,.97);border:1px solid rgba(255,255,255,.12);box-shadow:0 24px 48px rgba(0,0,0,.5);backdrop-filter:blur(12px);z-index:100000;display:none;color:#eef2f7}
   #connPop.on{display:block}
-  #connPop h4{font-size:13.5px;font-weight:600;margin-bottom:10px}
-  .connRow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-top:1px solid rgba(255,255,255,.07);font-size:12px;gap:8px}
-  .connRow span{color:#9aa4b5}
+  #connPop h4{font-size:14px;font-weight:600;margin-bottom:4px}
+  #connPop .sub{font-size:11.5px;color:#8c96a8;margin-bottom:10px}
+  .connRow{display:flex;justify-content:space-between;align-items:center;padding:9px 10px;border-radius:10px;border:1px solid transparent;margin-top:4px;font-size:12px;gap:8px;cursor:pointer;background:rgba(255,255,255,.03)}
+  .connRow:hover{background:rgba(255,255,255,.08)}
+  .connRow.active{border-color:#7cc7ff;background:rgba(124,199,255,.12)}
+  .connRow span{color:#c9d3e3;font-weight:500}
   .connRow code{font-family:"Cascadia Mono",Consolas,monospace;font-size:11.5px;color:#e6edf7;user-select:text}
   /* dock */
   #dock{position:absolute;left:50%;bottom:24px;transform:translateX(-50%);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;max-width:calc(100vw - 24px);gap:4px;padding:6px;border-radius:16px;background:rgba(10,22,34,.72);border:1px solid rgba(190,235,255,.16);backdrop-filter:blur(10px);z-index:99999}
@@ -144,15 +153,24 @@
   <div id="vignette"></div>
   <div id="marquee"></div>
 </div>
-<div id="brand"><img src="/static/icon.png" alt="">Send Master</div>
-<div id="status" class="off"><i></i><span id="statusText">Connecting</span></div>
+<header id="navbar">
+  <div class="navLeft">
+    <div id="brand"><img src="/static/icon.png" alt="">Send Master</div>
+    <div id="status" class="off"><i></i><span id="statusText">Connecting</span></div>
+  </div>
+  <div class="navRight">
+    <button class="navBtn" id="bConn">Choose connection</button>
+    <button class="navBtn primary" id="bSendNav">Send to phone</button>
+  </div>
+</header>
 <div id="connPop">
-  <h4>Connect your phone</h4>
-  <div class="connRow"><span>Wi-Fi / LAN</span><code id="cWifi">—</code></div>
-  <div class="connRow"><span>Tailscale</span><code id="cTail">—</code></div>
-  <div class="connRow"><span>Bluetooth PAN</span><code id="cBt">—</code></div>
-  <div class="connRow"><span>USB (no Wi-Fi)</span><code>127.0.0.1:7777</code></div>
-  <div class="connRow"><span>Phone APK</span><code id="cGet">—</code></div>
+  <h4>Choose connection</h4>
+  <div class="sub">Click a mode to select and copy its address for your phone.</div>
+  <div class="connRow" data-mode="wifi"><span>Wi-Fi / LAN</span><code id="cWifi">—</code></div>
+  <div class="connRow" data-mode="tailscale"><span>Tailscale</span><code id="cTail">—</code></div>
+  <div class="connRow" data-mode="bluetooth"><span>Bluetooth PAN</span><code id="cBt">—</code></div>
+  <div class="connRow" data-mode="usb"><span>USB (no Wi-Fi)</span><code id="cUsb">127.0.0.1:7777</code></div>
+  <div class="connRow" data-mode="apk"><span>Phone APK</span><code id="cGet">—</code></div>
 </div>
 <div id="dock">
   <button class="primary" id="bSendPhone">Send to phone<span id="outboxBadge">0</span></button>
@@ -299,13 +317,12 @@ function connect(){
     if(m.type==='hello'){
       info=m; $('#status').classList.remove('off');
       const t = m.transports || {};
-      const primary = (t.wifi&&t.wifi[0]) || (t.bluetooth&&t.bluetooth[0]) || (t.tailscale&&t.tailscale[0]) || (m.ips||[])[0] || 'USB 127.0.0.1';
-      const via = (t.wifi&&t.wifi[0]) ? 'Wi-Fi' : (t.bluetooth&&t.bluetooth[0]) ? 'Bluetooth' : (t.tailscale&&t.tailscale[0]) ? 'Tailscale' : 'USB';
-      $('#statusText').textContent = `Ready · ${m.name} · ${via} ${primary}`;
+      const primary = (t.wifi&&t.wifi[0]) || (t.bluetooth&&t.bluetooth[0]) || (t.tailscale&&t.tailscale[0]) || (m.ips||[])[0] || '127.0.0.1';
       $('#cWifi').textContent = (t.wifi&&t.wifi[0]) ? `${t.wifi[0]}:${m.port}` : 'Not connected';
       $('#cTail').textContent = (t.tailscale&&t.tailscale[0]) ? `${t.tailscale[0]}:${m.port}` : 'Not active';
       $('#cBt').textContent = (t.bluetooth&&t.bluetooth[0]) ? `${t.bluetooth[0]}:${m.port}` : 'Tether off';
-      $('#cGet').textContent = primary && !primary.startsWith('USB') ? `http://${primary}:${m.port}/get` : `http://127.0.0.1:${m.port}/get`;
+      $('#cGet').textContent = `http://${primary}:${m.port}/get`;
+      applyConnStatus();
     }
     if(m.type==='outbox_added' || m.type==='outbox_removed'){ refreshOutbox(); }
     if(m.type==='incoming'){ if(!cards.has(m.card.id)){ const c=makeCard(m.card); flyIn(c);} toast(`Incoming from ${m.card.from}…`); }
@@ -452,8 +469,37 @@ addEventListener('keydown',e=>{ if(e.key==='Delete' && selected.size && $('#moda
 let toastT; function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),2600); }
 
 // ---------- connection popover & PC->Phone outbox ----------
+let preferredMode = localStorage.getItem('sks.pcMode') || 'auto';
+function applyConnStatus(){
+  if(!info || !info.name) return;
+  const t = info.transports || {};
+  const map = {
+    wifi: (t.wifi&&t.wifi[0]) ? ['Wi-Fi', t.wifi[0]] : null,
+    tailscale: (t.tailscale&&t.tailscale[0]) ? ['Tailscale', t.tailscale[0]] : null,
+    bluetooth: (t.bluetooth&&t.bluetooth[0]) ? ['Bluetooth', t.bluetooth[0]] : null,
+    usb: ['USB', '127.0.0.1']
+  };
+  const chosen = map[preferredMode] || map.wifi || map.bluetooth || map.tailscale || map.usb;
+  $('#statusText').textContent = `Ready · ${info.name} · ${chosen[0]} ${chosen[1]}`;
+  document.querySelectorAll('.connRow[data-mode]').forEach(r => r.classList.toggle('active', r.dataset.mode === preferredMode));
+}
+$('#bConn').onclick = e => { e.stopPropagation(); $('#connPop').classList.toggle('on'); };
 $('#status').onclick = e => { e.stopPropagation(); $('#connPop').classList.toggle('on'); };
-document.addEventListener('click', e => { if(!$('#connPop').contains(e.target) && !$('#status').contains(e.target)) $('#connPop').classList.remove('on'); });
+$('#bSendNav').onclick = () => $('#outboxDrawer').classList.toggle('on');
+document.querySelectorAll('.connRow[data-mode]').forEach(row => {
+  row.onclick = () => {
+    const mode = row.dataset.mode;
+    const code = row.querySelector('code')?.textContent || '';
+    if(mode !== 'apk') { preferredMode = mode; localStorage.setItem('sks.pcMode', mode); applyConnStatus(); }
+    if(code && !code.startsWith('Not') && !code.startsWith('Tether') && code !== '—') {
+      navigator.clipboard?.writeText(code).catch(()=>{});
+      toast(`Selected ${row.querySelector('span').textContent} · copied ${code}`);
+    } else {
+      toast(`${row.querySelector('span').textContent} is not active right now`);
+    }
+  };
+});
+document.addEventListener('click', e => { if(!$('#connPop').contains(e.target) && !$('#status').contains(e.target) && !$('#bConn').contains(e.target)) $('#connPop').classList.remove('on'); });
 
 let outboxItems = [];
 function renderOutbox(){
