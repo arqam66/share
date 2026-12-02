@@ -15,6 +15,7 @@ const PORT = Number(process.env.SKS_PORT || 7777);
 const DISCOVERY_PORT = 7778;
 const HOME = os.homedir();
 const RECEIVE_DIR = process.env.SENDMASTER_DIR || path.join(HOME, 'Downloads', 'Send Master');
+const MAX_FILE_SIZE = 1024 * 1024 * 1024; // 1 GB hard cap for phone <-> PC file transfers
 const DESK_FILE = path.join(RECEIVE_DIR, '.desk.json');
 function resolveDeskHtml() {
   if (isSea) {
@@ -37,6 +38,27 @@ function resolveDeskHtml() {
 }
 const DESK_HTML = resolveDeskHtml();
 const DESK_HTML_IS_CONTENT = isSea && typeof DESK_HTML === 'string' && DESK_HTML.startsWith('<!');
+const INSTALL_HTML = resolveInstallHtml();
+const INSTALL_HTML_IS_CONTENT = isSea && typeof INSTALL_HTML === 'string' && INSTALL_HTML.startsWith('<!');
+function resolveInstallHtml() {
+  if (isSea) {
+    try {
+      let html = sea.getAsset('install.html', 'utf8');
+      try {
+        const iconBuf = sea.getRawAsset('icon.png');
+        const b64 = Buffer.from(iconBuf).toString('base64');
+        html = html.replaceAll('/static/icon.png', 'data:image/png;base64,' + b64);
+      } catch (e) {}
+      return html;
+    } catch (e) {}
+  }
+  const candidates = [
+    path.join(__dirname, 'install.html'),
+    path.join(path.dirname(process.execPath), 'install.html'),
+  ];
+  for (const c of candidates) { try { if (fs.existsSync(c)) return c; } catch {} }
+  return candidates[0];
+}
 const PC_NAME = (process.env.SKS_NAME || `${os.userInfo().username}'s PC`).replace(/^./, c => c.toUpperCase());
 
 const OUTBOX_DIR = path.join(RECEIVE_DIR, '.outbox');
@@ -192,19 +214,16 @@ const server = http.createServer(async (req, res) => {
       req.on('close', () => { clients.delete(res); clearInterval(ka); });
       return;
     }
-    // install page for the phone: http://<pc-ip>:7777/get
+    // install / download page for the phone: http://<pc-ip>:7777/install (alias: /get)
     const APK = path.join(__dirname, '..', 'SendMaster.apk');
     if (p === '/SendMaster.apk' && fs.existsSync(APK)) {
       res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': fs.statSync(APK).size, 'Content-Disposition': 'attachment; filename="SendMaster.apk"' });
       return fs.createReadStream(APK).pipe(res);
     }
-    if (p === '/get') {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return res.end(`<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><title>Get Send Master</title>
-<body style="margin:0;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:linear-gradient(#1d1550,#2b1b6e 45%,#0f1440);color:#f3f1ff;font-family:system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box">
-<img src="/static/icon.png" width="110" style="border-radius:26px"><h1 style="margin:6px 0 0;font-size:26px">Send Master</h1>
-<p style="margin:0;opacity:.7;max-width:300px">Tap the button, then open the downloaded file and tap <b>Install</b>.</p>
-<a href="/SendMaster.apk" style="padding:16px 34px;border-radius:999px;background:#9b7cff;color:#fff;text-decoration:none;font-weight:700;font-size:17px">Download app</a></body>`);
+    if (p === '/install' || p === '/get') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      if (INSTALL_HTML_IS_CONTENT) return res.end(INSTALL_HTML);
+      return fs.createReadStream(INSTALL_HTML).pipe(res);
     }
     if (p === '/api/info') {
       const net = networkDetails();
@@ -244,9 +263,11 @@ const server = http.createServer(async (req, res) => {
       const tmp = dest + '.part';
       const out = fs.createWriteStream(tmp);
       let got = 0, lastSent = 0;
+      if (total > MAX_FILE_SIZE) { return send(res, 413, { ok: false, error: 'too_large', max: MAX_FILE_SIZE }); }
       req.on('data', c => {
         got += c.length;
         const now = Date.now();
+        if (got > MAX_FILE_SIZE) { out.destroy(); fs.unlink(tmp, () => {}); broadcast({ type: 'failed', id }); return send(res, 413, { ok: false, error: 'too_large', max: MAX_FILE_SIZE }); }
         if (total && now - lastSent > 120) { lastSent = now; broadcast({ type: 'progress', id, p: got / total }); }
       });
       req.pipe(out);
@@ -349,7 +370,8 @@ const server = http.createServer(async (req, res) => {
       const tmp = dest + '.part';
       const out = fs.createWriteStream(tmp);
       let got = 0;
-      req.on('data', c => { got += c.length; });
+      if (total > MAX_FILE_SIZE) { return send(res, 413, { ok: false, error: 'too_large', max: MAX_FILE_SIZE }); }
+      req.on('data', c => { got += c.length; if (got > MAX_FILE_SIZE) { out.destroy(); fs.unlink(tmp, () => {}); return send(res, 413, { ok: false, error: 'too_large', max: MAX_FILE_SIZE }); } });
       req.pipe(out);
       out.on('finish', () => {
         if (total && got < total) { fs.unlink(tmp, () => {}); return send(res, 400, { ok: false, error: 'incomplete' }); }

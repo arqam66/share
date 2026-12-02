@@ -26,7 +26,7 @@ echo "1/6 compile resources"
 echo "2/6 link"
 "$BT/aapt2.exe" link -o "$OUT/base.apk" -I "$JAR" --manifest "$A/AndroidManifest.xml" \
   -A "$A/assets" --java "$OUT/gen" --min-sdk-version 29 --target-sdk-version 35 \
-  --version-code 2 --version-name 1.1 "$OUT/res/res.zip"
+  --version-code 3 --version-name 1.2 "$OUT/res/res.zip"
 echo "3/6 javac"
 javac --release 17 -nowarn -encoding UTF-8 -classpath "$JAR" -d "$OUT/classes" \
   $(find "$A/src" "$OUT/gen" -name "*.java")

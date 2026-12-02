@@ -1,6 +1,6 @@
 {
   "name": "send-master",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "Flick files from your Android phone to your Windows PC over your own Wi-Fi.",
   "main": "pc/server.js",
   "scripts": {

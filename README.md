@@ -24,6 +24,7 @@
 - **No dependencies** — the PC receiver is a single Node.js file using only built-in modules.
 - **Configurable save folder** — set `SENDMASTER_DIR` to change where received files are stored (default: `Downloads\Send Master`).
 - **Resume / range support** — large files stream with live progress; the desk tracks upload progress in real time.
+- **1 GB max transfer** — files up to 1 GB are accepted; larger sends are rejected cleanly with a `too_large` error.
 
 ---
 
@@ -122,7 +123,7 @@ sequenceDiagram
 ### PC (receiver)
 
 1. Install Node.js (LTS) from https://nodejs.org.
-2. Download `Send-Master-PC-1.0.0.zip` from the [Releases page](../../releases/latest) and extract it (e.g. `C:\Apps\Send Master`).
+2. Download `Send-Master-PC-1.2.0.zip` from the [Releases page](../../releases/latest) and extract it (e.g. `C:\Apps\Send Master`).
 3. Double-click `Send Master.vbs`. A desk window opens and the receiver starts in the background.
 4. If Windows Firewall asks, allow access on **private networks** (port 7777).
 
@@ -203,7 +204,7 @@ No build step — just run:
 node pc/server.js
 ```
 
-Integrity (v1.1.0): `pc/server.js` SHA-256 = `380bb3585af526c65c0762f362d506ed5f650ff23bd90cbe3fb56233be9d9517`
+Integrity (v1.2.0): `pc/server.js` SHA-256 = `41D8E10F4871A608B8884F50695EEC3AB0E283C0F2BE09E9E9C20553FB555AB7`
 
 ### Android APK
 
@@ -235,7 +236,7 @@ python tools/make_icon.py .   # writes pc/icon.ico, pc/desk/icon.png, android ic
 | POST | `/api/upload?id=&name=&mime=` | Stream file bytes (raw body, no multipart). |
 | POST | `/api/text` | Send a text/link note. |
 | GET | `/files/<name>` | Serve a received file (range requests supported). |
-| GET | `/get` | Phone install page. |
+| GET | `/install` / `/get` | Phone install/download page (served from its own file). |
 | GET | `/SendMaster.apk` | APK download (if present beside `pc/`). |
 | POST | `/api/open`, `/api/reveal`, `/api/remove`, `/api/save-folder`, `/api/open-dir` | Desk actions (localhost only). |
 
@@ -263,6 +264,7 @@ The suite covers: desk/install page load, no console errors, API info, announce�
 - **Port already in use:** another Send Master instance is running — use `Stop Send Master.vbs`, or set `SKS_PORT`.
 - **Files not saving:** check `SENDMASTER_DIR` points to a writable folder; the receiver creates it on start.
 - **Play Protect warning:** expected for debug-signed APKs — tap **More details → Install anyway**.
+- **Transfer over 1 GB:** sends larger than 1 GB are refused with `413 too_large`. Split oversized files or keep them under the cap.
 - **Large file stalls:** keep the screen on; uploads stream with progress. Re-sending overwrites via unique naming (`file (2).ext`).
 - **USB mode not connecting:** re-run `adb reverse tcp:7777 tcp:7777`; confirm `adb devices` lists the phone; ensure USB debugging is enabled.
 
@@ -277,7 +279,19 @@ The suite covers: desk/install page load, no console errors, API info, announce�
 
 ## Releases
 
-### v1.1.0 (current)
+### v1.2.0 (current)
+
+- **Tag:** `v1.2.0` — https://github.com/arqam66/share/releases/tag/v1.2.0
+- **Phone:** `SendMaster.apk` (Android 10+, debug-signed) — build with `bash tools/build-apk.sh`
+- **PC (Node):** `Send-Master-PC-1.2.0.zip` (Node.js receiver + desk window)
+- **PC (exe):** `SendMaster.exe` (standalone Windows executable, no Node required)
+
+**Changelog (v1.2.0)**
+- Install/download page moved out of the server into its own file and served at its own route (`/install`, alias `/get`) — the download section is now separate and standalone.
+- File transfers capped at 1 GB max; oversized sends are rejected with `413 too_large`.
+- Version bump to 1.2.0.
+
+### v1.1.0
 
 - **Tag:** `v1.1.0` — https://github.com/arqam66/share/releases/tag/v1.1.0
 - **Phone:** `SendMaster.apk` (Android 10+, debug-signed) — build with `bash tools/build-apk.sh`
