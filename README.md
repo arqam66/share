@@ -1,4 +1,4 @@
-﻿# Send Master
+# Send Master
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Release](https://img.shields.io/badge/Release-v1.2.0-111317)](https://github.com/arqam66/share/releases/tag/v1.2.0)
