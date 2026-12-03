@@ -327,7 +327,7 @@ Run directly:
 node pc/server.js
 ```
 
-Integrity (v1.2.0): `pc/server.js` SHA-256 = `124ac04cb1d67b23a6c79bc2cfb58711e4a472747c86d7267247827fb9e0877a`
+Integrity (v1.2.0): `pc/server.js` SHA-256 = `9f724cdb20d4a9c5569202bb48a0b42fc762f09780109bdbe93e45c56a4b9d2a`
 
 ### Standalone Windows `.exe` (Node.js SEA)
 
