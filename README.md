@@ -7,7 +7,14 @@
 [![Node](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js)](#requirements)
 [![Tests](https://img.shields.io/badge/Tests-Playwright%20passing-brightgreen)](#testing)
 
-**Send Master** is a zero-cloud, bidirectional file transfer tool between your **Android phone** and **Windows PC**. Transfers happen directly over **Wi-Fi**, **Tailscale**, **Bluetooth tethering (PAN)**, or a **USB cable (`adb reverse`)** — supporting photos, 1 GB+ streaming-capped videos, documents, links, and notes with real-time progress and a spatial PC desk UI.
+**Send Master** lets you send photos, videos, documents, links, and notes **both ways** between your **Android phone** and **Windows PC** — without uploading anything to the internet or cloud.
+
+### How It Works (In 3 Simple Steps)
+1. **Start on PC:** Double-click `SendMaster.exe` on your Windows PC. A desk window opens in your browser and creates a `Downloads\Send Master` folder.
+2. **Open on Phone:** Install and open `SendMaster.apk` on your Android phone. It automatically finds your PC on the same Wi-Fi (or connect via **Tailscale**, **Bluetooth**, or **USB cable**).
+3. **Send Either Way:**
+   - **Phone → PC:** Pick photos, videos, or files (or flick your wrist!) — they land on the PC desk and save straight into `Downloads\Send Master`.
+   - **PC → Phone:** Drag files onto the PC desk or click **Send to phone**, then tap **From PC → Download** on your phone (saved to `Downloads/Send Master`).
 
 - **Phone app (`android/`):** Native Android `WebView` + Java bridge + Accessibility wrist-flick service (compiled directly with Android SDK build-tools, no Gradle required).
 - **PC receiver (`pc/`):** Zero-dependency Node.js HTTP + SSE + UDP discovery server, compiled into a standalone Windows executable (`SendMaster.exe` via Node.js SEA) with an embedded icon and APK.
@@ -190,6 +197,15 @@ SonyKaSender/
    - Drag and drop files onto the PC desk or click **Send to phone** in the navbar/dock.
    - On Android, tap **From PC** in the top navbar and tap **Download** to stream files straight to `Downloads/Send Master` (or open `http://<pc-ip>:3821/downloads` in a phone browser).
 
+### Which Connection Should I Use?
+
+| Mode | Needs Wi-Fi? | Best For | How to Connect |
+|---|---|---|---|
+| **Wi-Fi / LAN** | Yes | Everyday fast transfers at home/office | Connect both devices to the same Wi-Fi; phone finds PC automatically. |
+| **Tailscale** | No | Sending over mobile data or from anywhere | Turn on Tailscale on both devices; pick the `100.x.x.x` address in **Connect**. |
+| **Bluetooth PAN** | No | No Wi-Fi router and no USB cable nearby | Pair phone & PC, enable **Bluetooth tethering** on phone, join PAN on PC. |
+| **USB Cable** | No | Maximum reliability with zero wireless | Plug in USB cable with USB Debugging on and run `adb reverse tcp:3821 tcp:3821`. |
+
 ### Sharing Without Wi-Fi (USB or Tailscale or Bluetooth)
 
 ```powershell
@@ -356,6 +372,15 @@ bash tools/build-apk.sh
 - **Phone:** `SendMaster.apk` (Android 10–15, `versionCode 3`) — build with `bash tools/build-apk.sh`
 - **PC (exe):** `SendMaster.exe` (standalone Windows executable with embedded icon + APK, no Node.js required)
 - **PC (Node):** `Send-Master-PC-1.2.0.zip` (Node.js receiver, desk UI, and install page)
+
+---
+
+## Troubleshooting (Common Questions)
+
+- **Phone can't find my PC on Wi-Fi:** Make sure both phone and PC are on the same Wi-Fi network (not Guest Wi-Fi), and allow **SendMaster.exe** / **Node.js** when Windows Firewall asks for Private Network access (port `3821` TCP / `3822` UDP). You can also click **Choose connection** on the PC navbar and type the IP into the phone's **Connect** sheet.
+- **Google Play Protect warning when installing `SendMaster.apk`:** This is normal for self-signed APKs outside the Play Store. Tap **More details → Install anyway**.
+- **Transfer fails because file is too big:** Send Master supports files up to **1 GB** (`1,073,741,824` bytes) per transfer. Anything larger is blocked with `413 too_large` to keep transfers fast and reliable.
+- **USB mode not connecting:** Make sure **USB debugging** is enabled in Android Developer Options, run `adb devices` to confirm your phone appears, then run `adb reverse tcp:3821 tcp:3821`.
 
 ---
 
