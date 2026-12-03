@@ -61,7 +61,7 @@ import java.util.concurrent.Executors;
  */
 public class MainActivity extends Activity {
     private static final int REQ_MEDIA = 11, REQ_FILES = 12;
-    private static final int PC_PORT = 7777, DISCOVERY_PORT = 7778;
+    private static final int PC_PORT = 3821, DISCOVERY_PORT = 3822;
 
     private WebView web;
     private final Handler ui = new Handler(Looper.getMainLooper());

@@ -10,7 +10,7 @@ edge = sh.ExpandEnvironmentStrings("%ProgramFiles(x86)%") & "\Microsoft\Edge\App
 If Not fso.FileExists(edge) Then edge = sh.ExpandEnvironmentStrings("%ProgramFiles%") & "\Microsoft\Edge\Application\msedge.exe"
 profile = sh.ExpandEnvironmentStrings("%LOCALAPPDATA%") & "\SendMaster\edge-profile"
 If fso.FileExists(edge) Then
-  sh.Run """" & edge & """ --app=http://localhost:7777/ --user-data-dir=""" & profile & """ --start-maximized --autoplay-policy=no-user-gesture-required --no-first-run", 1, False
+  sh.Run """" & edge & """ --app=http://localhost:3821/ --user-data-dir=""" & profile & """ --start-maximized --autoplay-policy=no-user-gesture-required --no-first-run", 1, False
 Else
-  sh.Run "http://localhost:7777/", 1, False
+  sh.Run "http://localhost:3821/", 1, False
 End If

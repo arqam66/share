@@ -35,10 +35,10 @@ Files sent from your phone land directly on the drafting-mat desk and save local
   - **Phone → PC:** Pick media/files, share from any Android app (`Share → Flick to PC`), or flick your wrist; files stream straight to `Downloads\Send Master` on your PC.
   - **PC → Phone:** Drag-and-drop files onto the PC desk or click **Send to phone** to queue files in the outbox, then download them in the Android app's **From PC** inbox (saved to `Downloads/Send Master` via `MediaStore`) or via `/downloads` in any mobile browser.
 - **Four Connectivity Modes (No Cloud, No Account):**
-  - **Wi-Fi / LAN:** Auto-discovered via UDP broadcast on port `7778`.
+  - **Wi-Fi / LAN:** Auto-discovered via UDP broadcast on port `3822`.
   - **Tailscale (`100.64.0.0/10`):** Works across cellular/remote networks with automatic interface classification.
   - **Bluetooth PAN (Tethering):** Works without Wi-Fi or cables over Bluetooth network tethering (`192.168.44.1` / `192.168.45.1` / PAN adapter).
-  - **USB Cable (`adb reverse`):** Zero-wireless mode over `127.0.0.1:7777`.
+  - **USB Cable (`adb reverse`):** Zero-wireless mode over `127.0.0.1:3821`.
 - **1 GB Hard Cap & Zero-Buffering Streaming:** Streams uploads and downloads chunk-by-chunk directly to/from disk with HTTP `206 Partial Content` `Range` support for video scrubbing. Transfers exceeding **1 GB** (`1,073,741,824` bytes) are cleanly refused with `413 too_large`.
 - **Separate `/install` & `/downloads` Pages:** Cleanly decoupled from the main desk UI and embedded inside `SendMaster.exe` so phones can sideload `SendMaster.apk` or fetch outbox files directly.
 - **Zero-Slop Crafted UI & Spatial Desk:** Neutral graphite mobile shell and drafting-mat PC canvas with drag, throw-glide, wheel/pinch zoom, multi-select stacking, and folder export.
@@ -62,10 +62,10 @@ flowchart LR
     end
 
     subgraph PC["Windows PC (SendMaster.exe / node pc/server.js)"]
-        SRV["HTTP + SSE Server :7777<br/>pc/server.js"]
+        SRV["HTTP + SSE Server :3821<br/>pc/server.js"]
         DESK["PC Desk UI<br/>/desk"]
         DL["Separate Download Sections<br/>/install & /downloads"]
-        UDP["UDP Discovery :7778"]
+        UDP["UDP Discovery :3822"]
         FS[("Local Storage<br/>Downloads\\Send Master + .outbox")]
         SRV --> DESK
         SRV --> DL
@@ -75,7 +75,7 @@ flowchart LR
 
     NET -- "POST /api/announce, /api/upload, /api/text" --> SRV
     NET -- "GET /api/outbox, /outbox/* (Range)" --> SRV
-    NET -- "UDP broadcast SKS? :7778" --> UDP
+    NET -- "UDP broadcast SKS? :3822" --> UDP
     UDP -- "JSON {app, name, port, ips, transports}" --> NET
     SRV -- "SSE /events (incoming, progress, landed, outbox)" --> DESK
 ```
@@ -85,11 +85,11 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     participant P as Android App
-    participant S as PC Server (:7777 / :7778)
+    participant S as PC Server (:3821 / :3822)
     participant D as PC Desk UI
 
     Note over P,S: Discovery (Wi-Fi / Tailscale / Bluetooth PAN / USB)
-    P->>S: UDP "SKS?" :7778 or HTTP GET /api/info
+    P->>S: UDP "SKS?" :3822 or HTTP GET /api/info
     S-->>P: {app: "SendMaster", name, port, ips, transports}
 
     Note over P,D: Phone to PC (1 GB Max Streaming)
@@ -150,10 +150,10 @@ SonyKaSender/
 - **PC:** Windows 10/11 (standalone `SendMaster.exe` requires **no** runtime; running from source requires [Node.js](https://nodejs.org) 18+).
 - **Phone:** Android 10 (API 29) through Android 15 (API 35).
 - **Connectivity (choose any):**
-  - **Wi-Fi:** Phone and PC on the same LAN (Private network profile in Windows Firewall, port `7777` TCP / `7778` UDP).
+  - **Wi-Fi:** Phone and PC on the same LAN (Private network profile in Windows Firewall, port `3821` TCP / `3822` UDP).
   - **Tailscale:** Tailscale active on both PC and phone (`100.64.0.0/10`) — works across mobile data without Wi-Fi.
   - **Bluetooth:** Bluetooth paired with Bluetooth Tethering / PAN enabled.
-  - **USB:** USB cable with USB Debugging enabled + `adb reverse tcp:7777 tcp:7777`.
+  - **USB:** USB cable with USB Debugging enabled + `adb reverse tcp:3821 tcp:3821`.
 
 ---
 
@@ -161,7 +161,7 @@ SonyKaSender/
 
 ### Option A — Standalone Windows Executable (Recommended)
 1. Download `SendMaster.exe` from the [v1.2.0 Release](https://github.com/arqam66/share/releases/tag/v1.2.0).
-2. Run `SendMaster.exe` — it starts the receiver on port `7777`, creates a Desktop shortcut with the app icon, and opens the desk UI in your browser.
+2. Run `SendMaster.exe` — it starts the receiver on port `3821`, creates a Desktop shortcut with the app icon, and opens the desk UI in your browser.
 3. Received files are saved locally in `C:\Users\<you>\Downloads\Send Master`.
 
 ### Option B — Run from Node.js Source
@@ -173,7 +173,7 @@ SonyKaSender/
    Or double-click `pc/Send Master.vbs`.
 
 ### Android Phone App
-1. Download `SendMaster.apk` from the [v1.2.0 Release](https://github.com/arqam66/share/releases/tag/v1.2.0), or open `http://<pc-ip>:7777/install` (or `/get`) on your phone browser while `SendMaster.exe` is running on your PC.
+1. Download `SendMaster.apk` from the [v1.2.0 Release](https://github.com/arqam66/share/releases/tag/v1.2.0), or open `http://<pc-ip>:3821/install` (or `/get`) on your phone browser while `SendMaster.exe` is running on your PC.
 2. Tap **Download SendMaster.apk** and install it (tap **More details → Install anyway** if Play Protect prompts for debug-signed APKs).
 
 ---
@@ -188,7 +188,7 @@ SonyKaSender/
    - Flick your wrist or swipe upward; cards fly onto the PC desk and save locally.
 3. **Send PC → Phone & Separate Downloads:**
    - Drag and drop files onto the PC desk or click **Send to phone** in the navbar/dock.
-   - On Android, tap **From PC** in the top navbar and tap **Download** to stream files straight to `Downloads/Send Master` (or open `http://<pc-ip>:7777/downloads` in a phone browser).
+   - On Android, tap **From PC** in the top navbar and tap **Download** to stream files straight to `Downloads/Send Master` (or open `http://<pc-ip>:3821/downloads` in a phone browser).
 
 ### Sharing Without Wi-Fi (USB or Tailscale or Bluetooth)
 
@@ -196,9 +196,9 @@ SonyKaSender/
 # USB Mode (Windows PowerShell)
 winget install Google.PlatformTools
 adb devices
-adb reverse tcp:7777 tcp:7777
+adb reverse tcp:3821 tcp:3821
 ```
-Once forwarded, the phone automatically detects the PC at `127.0.0.1` (`USB`). To remove forwarding later: `adb reverse --remove tcp:7777`.
+Once forwarded, the phone automatically detects the PC at `127.0.0.1` (`USB`). To remove forwarding later: `adb reverse --remove tcp:3821`.
 
 ---
 
@@ -209,8 +209,8 @@ Once forwarded, the phone automatically detects the PC at `127.0.0.1` (`USB`). T
 | Variable | Default | Purpose |
 |----------|---------|---------|
 | `SENDMASTER_DIR` | `~/Downloads/Send Master` | Directory where received files and `.outbox` are stored. |
-| `SKS_PORT` | `7777` | HTTP server port. |
-| `SKS_NAME` | `<username>'s PC` | Display name advertised over `/api/info` and UDP `7778`. |
+| `SKS_PORT` | `3821` | HTTP server port. |
+| `SKS_NAME` | `<username>'s PC` | Display name advertised over `/api/info` and UDP `3822`. |
 | `SKS_NO_BROWSER` | unset | Set to `1` to disable auto-opening the browser on start. |
 | `SKS_NO_SHORTCUT` | unset | Set to `1` to skip Desktop shortcut creation on Windows. |
 
@@ -265,7 +265,7 @@ flowchart LR
 
 | Sprint | Epic / User Story | Points | Acceptance Criteria | Status |
 |---|---|---|---|---|
-| **Sprint 1** | **Core LAN Flick Transfer:** As a user, I can discover my PC via UDP `7778` and flick photos, videos, links, and notes to a spatial desk UI. | 8 | UDP discovery, `/api/announce`, `/api/upload`, SSE landing animations, `Downloads\Send Master` persistence. | Done |
+| **Sprint 1** | **Core LAN Flick Transfer:** As a user, I can discover my PC via UDP `3822` and flick photos, videos, links, and notes to a spatial desk UI. | 8 | UDP discovery, `/api/announce`, `/api/upload`, SSE landing animations, `Downloads\Send Master` persistence. | Done |
 | **Sprint 2** | **Standalone Windows `.exe` & USB Mode:** As a user without Node.js or Wi-Fi, I can double-click `SendMaster.exe` or connect via `adb reverse`. | 5 | Node.js SEA single executable with embedded icon + assets, `127.0.0.1` probe, Desktop shortcut. | Done |
 | **Sprint 3** | **Bidirectional Outbox, Transports & Unslop UI:** As a user, I can pick **Wi-Fi / Tailscale / Bluetooth / USB** in the navbar, push files PC → Phone, and download on mobile. | 8 | Top navbar **Choose connection** + **Connect**, `/api/push` & `/api/outbox`, Android **From PC** `MediaStore` downloader, dark graphite Unslop UI. | Done |
 | **Sprint 4** | **Separate Download Sections, 1 GB Cap & Quality Gates:** As a user, I have standalone `/install` & `/downloads` routes, strict 1 GB protection, and zero Java/CI warnings. | 5 | `/install` & `/downloads` separated and bundled in SEA, `413 too_large` on >1 GB, `javac -Xlint:all -Werror` = 0, responsive `390x844` layout, CI green, Release `v1.2.0`. | Done |
@@ -290,7 +290,7 @@ flowchart LR
 | Risk | Impact | Mitigation |
 |---|---|---|
 | Files > 1 GB exhausting disk or timing out | High | `MAX_FILE_SIZE = 1 GB` checked on `/api/announce`, `Content-Length`, query `size`, and live byte stream (`streamToFile`); `server.requestTimeout = 0`. |
-| Windows proxy interfering with localhost test probes | Medium | `tests/test_desk_ui.py` uses `ProxyHandler({})` on `127.0.0.1:7777/health`. |
+| Windows proxy interfering with localhost test probes | Medium | `tests/test_desk_ui.py` uses `ProxyHandler({})` on `127.0.0.1:3821/health`. |
 | Android OS version differences (API 29–35) | Medium | Explicit SDK guards (`Build.VERSION.SDK_INT >= 33` for `ACTION_PICK_IMAGES` / typed `Parcelable`, `>= 31` for `VibratorManager`, `MediaStore.Downloads` for scoped storage). |
 | Missing assets inside standalone `.exe` | High | `build/sea-config.json` bundles `desk.html`, `install.html`, `icon.png`, `icon.ico`, and `SendMaster.apk` inside the SEA blob. |
 

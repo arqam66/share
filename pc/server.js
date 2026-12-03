@@ -11,8 +11,8 @@ const os = require('os');
 const dgram = require('dgram');
 const { exec, spawn } = require('child_process');
 
-const PORT = Number(process.env.SKS_PORT || 7777);
-const DISCOVERY_PORT = 7778;
+const PORT = Number(process.env.SKS_PORT || 3821);
+const DISCOVERY_PORT = 3822;
 const HOME = os.homedir();
 const RECEIVE_DIR = process.env.SENDMASTER_DIR || path.join(HOME, 'Downloads', 'Send Master');
 const MAX_FILE_SIZE = 1024 * 1024 * 1024; // 1 GB hard cap for phone <-> PC file transfers
@@ -214,7 +214,7 @@ const server = http.createServer(async (req, res) => {
       req.on('close', () => { clients.delete(res); clearInterval(ka); });
       return;
     }
-    // install / download page for the phone: http://<pc-ip>:7777/install (alias: /get)
+    // install / download page for the phone: http://<pc-ip>:3821/install (alias: /get)
     const APK = path.join(__dirname, '..', 'SendMaster.apk');
     if (p === '/SendMaster.apk') {
       if (fs.existsSync(APK)) {
@@ -555,7 +555,7 @@ server.listen(PORT, '0.0.0.0', () => {
   }
 });
 
-// ---------- discovery: phone broadcasts "SKS?" on UDP 7778, we answer ----------
+// ---------- discovery: phone broadcasts "SKS?" on UDP 3822, we answer ----------
 const udp = dgram.createSocket({ type: 'udp4', reuseAddr: true });
 udp.on('message', (msg, rinfo) => {
   if (msg.toString().startsWith('SKS?')) {

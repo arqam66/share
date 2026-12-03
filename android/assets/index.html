@@ -240,7 +240,7 @@
   <div class="devList" id="sheetDevs"></div>
   <div class="field"><input id="ipIn" inputmode="decimal" placeholder="Add PC by address, e.g. 192.168.1.20"><button class="pill ghost small" id="ipAdd">Add</button></div>
   <div class="toggle"><div><b>Wrist flick</b><small>Send by flicking the phone, not just swiping.</small></div><div class="sw" id="swFlick"></div></div>
-  <div class="help">Works over Wi-Fi, Tailscale (enter your PC's 100.x.x.x address), Bluetooth tethering, or USB cable (<code>adb reverse tcp:7777 tcp:7777</code> with 127.0.0.1).</div>
+  <div class="help">Works over Wi-Fi, Tailscale (enter your PC's 100.x.x.x address), Bluetooth tethering, or USB cable (<code>adb reverse tcp:3821 tcp:3821</code> with 127.0.0.1).</div>
 </div>
 <div class="sheet" id="inboxSheet">
   <div class="grab"></div>
@@ -270,7 +270,7 @@ if(!NATIVE){
     pickMedia(){ setTimeout(()=>SKSCB.onItems(JSON.stringify([{id:'m1',kind:'image',name:'IMG_2041.jpg',thumb:fake(1,600,800,20)},{id:'m2',kind:'image',name:'IMG_2042.jpg',thumb:fake(2,800,600,200)},{id:'m3',kind:'video',name:'VID_0007.mp4',thumb:fake(3,600,900,280)}])),300) },
     pickFiles(){ setTimeout(()=>SKSCB.onItems(JSON.stringify([{id:'d1',kind:'doc',name:'Offer_Sheet_Final.pdf',size:482000,mime:'application/pdf'}])),300) },
     addText(t){ SKSCB.onItems(JSON.stringify([{id:'t'+Date.now(),kind:/https?:\/\//.test(t)?'link':'note',name:'Link',text:t}])) },
-    discover(){ setTimeout(()=>SKSCB.onDevices(JSON.stringify([{name:"My PC",host:'127.0.0.1',port:7777,via:'USB'}])),900) },
+    discover(){ setTimeout(()=>SKSCB.onDevices(JSON.stringify([{name:"My PC",host:'127.0.0.1',port:3821,via:'USB'}])),900) },
     send(id){ let p=0; const t=setInterval(()=>{p+=.25; SKSCB.onProgress(id,Math.min(1,p)); if(p>=1){clearInterval(t); SKSCB.onSent(id,true,'')}},150) },
     fetchOutbox(){ SKSCB.onOutbox(JSON.stringify([]), true); },
     downloadFromPc(id){ SKSCB.onDownloaded(id, true, 'Saved to Downloads/Send Master'); },
@@ -565,13 +565,13 @@ function renderInbox(){
       const it = outboxItems.find(x => x.id === btn.dataset.dl);
       if(!it || !it.file) return;
       dlState[it.id] = '0%'; renderInbox();
-      SKS.downloadFromPc(it.id, targetHosts(), target ? target.port : 7777, it.file, it.mime || 'application/octet-stream');
+      SKS.downloadFromPc(it.id, targetHosts(), target ? target.port : 3821, it.file, it.mime || 'application/octet-stream');
     };
   });
 }
 function refreshInbox(){
   if(!target) return;
-  try{ SKS.fetchOutbox && SKS.fetchOutbox(targetHosts(), target.port || 7777); }catch(e){}
+  try{ SKS.fetchOutbox && SKS.fetchOutbox(targetHosts(), target.port || 3821); }catch(e){}
 }
 $('#openInbox').onclick = () => { openSheet('#inboxSheet'); refreshInbox(); };
 $('#inRefresh').onclick = refreshInbox;

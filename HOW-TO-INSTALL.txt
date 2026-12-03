@@ -25,7 +25,7 @@ PART 2 - INSTALL ON THE PC
 3. Double-click "Send Master.vbs". A "desk" window opens and the receiver
    starts quietly in the background.
 4. If Windows Firewall asks, allow access on private networks (the receiver
-   uses port 7777).
+   uses port 3821).
    Use "Send Master (background).vbs" to start without the window, and
    "Stop Send Master.vbs" to stop it.
 

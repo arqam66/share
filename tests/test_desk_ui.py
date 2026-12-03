@@ -7,7 +7,7 @@ import time
 import urllib.request
 from playwright.sync_api import sync_playwright
 
-BASE = "http://127.0.0.1:7777"
+BASE = "http://127.0.0.1:3821"
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
