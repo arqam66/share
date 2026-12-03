@@ -3,26 +3,32 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#1d1550">
-<title>Get Send Master</title>
+<meta name="theme-color" content="#111317">
+<title>Install Send Master</title>
 <style>
-  :root { --accent:#9b7cff; }
-  * { box-sizing:border-box; }
-  body { margin:0; min-height:100vh; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; background:linear-gradient(#1d1550,#2b1b6e 45%,#0f1440); color:#f3f1ff; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; text-align:center; padding:24px; }
-  img { border-radius:26px; }
-  h1 { margin:6px 0 0; font-size:26px; }
-  p { margin:0; opacity:.7; max-width:300px; line-height:1.5; }
-  .btn { display:inline-block; padding:16px 34px; border-radius:999px; background:var(--accent); color:#fff; text-decoration:none; font-weight:700; font-size:17px; }
-  .btn:active { transform:scale(.97); }
-  .row { display:flex; flex-direction:column; align-items:center; gap:18px; }
-  .dim { opacity:.6; font-size:12px; }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { min-height:100vh; display:flex; align-items:center; justify-content:center; padding:24px; background:#111317; color:#f3f4f6; font-family:system-ui,-apple-system,"Segoe UI",sans-serif; }
+  .card { width:100%; max-width:360px; padding:28px 24px; border-radius:16px; background:#181b21; border:1px solid rgba(255,255,255,.08); text-align:center; }
+  img { width:84px; height:84px; border-radius:20px; border:1px solid rgba(255,255,255,.08); }
+  h1 { margin-top:16px; font-size:22px; font-weight:600; letter-spacing:-.2px; }
+  p { margin-top:8px; font-size:13.5px; line-height:1.5; color:rgba(243,244,246,.65); }
+  .actions { margin-top:20px; display:grid; gap:10px; }
+  .btn { display:block; padding:13px 20px; border-radius:12px; background:#f3f4f6; color:#111317; text-decoration:none; font-weight:600; font-size:15px; }
+  .btn:active { transform:scale(.98); }
+  .btn.ghost { background:#111317; color:#f3f4f6; border:1px solid rgba(255,255,255,.1); font-size:13.5px; }
+  .meta { margin-top:16px; font-size:12px; color:rgba(243,244,246,.5); }
 </style>
 </head>
 <body>
-  <img src="/static/icon.png" width="110" alt="">
-  <h1>Send Master</h1>
-  <p>Tap the button, then open the downloaded file and tap <b>Install</b>.</p>
-  <a class="btn" href="/SendMaster.apk">Download app</a>
-  <p class="dim">The app talks to this PC over your local network — no cloud, no account.</p>
+  <main class="card">
+    <img src="/static/icon.png" alt="Send Master">
+    <h1>Send Master</h1>
+    <p>Install the Android app to transfer photos, videos, and documents up to 1 GB over Wi-Fi, Tailscale, Bluetooth, or USB.</p>
+    <div class="actions">
+      <a class="btn" href="/SendMaster.apk">Download SendMaster.apk</a>
+      <a class="btn ghost" href="/downloads">Open PC downloads</a>
+    </div>
+    <p class="meta">Direct local and Tailscale transfer — no cloud, no account.</p>
+  </main>
 </body>
 </html>

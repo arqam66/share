@@ -646,6 +646,8 @@ public class MainActivity extends Activity {
                 name = names.get(id);
             if (mime == null)
                 mime = "application/octet-stream";
+            if (size > 1024L * 1024L * 1024L)
+                throw new Exception("File exceeds 1 GB max");
             // announce first so the PC starts the landing animation right away
             JSONObject a = new JSONObject();
             a.put("id", id);

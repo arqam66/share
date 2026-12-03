@@ -40,11 +40,12 @@
   body.has-cards #tagline{opacity:.18}
   body.has-cards #tagline p{opacity:0}
   /* top navbar & connection popover */
-  #navbar{position:fixed;left:16px;right:28px;top:28px;min-height:48px;padding:6px 12px;border-radius:14px;background:rgba(10,22,34,.72);border:1px solid rgba(190,235,255,.16);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;z-index:99999}
-  .navLeft,.navRight{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  #navbar{position:fixed;left:16px;right:28px;top:28px;min-height:48px;max-width:calc(100vw - 24px);padding:6px 12px;border-radius:14px;background:rgba(10,22,34,.72);border:1px solid rgba(190,235,255,.16);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;z-index:99999}
+  .navLeft,.navRight{display:flex;align-items:center;gap:10px;flex-wrap:wrap;max-width:100%}
   #brand{display:flex;align-items:center;gap:9px;font-weight:600;font-size:14px;letter-spacing:.2px;color:rgba(235,248,255,.95);padding-left:2px}
   #brand img{width:26px;height:26px;border-radius:7px}
-  #status{display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(190,235,255,.12);font-size:12px;color:var(--ink);cursor:pointer}
+  #status{display:flex;align-items:center;gap:7px;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid rgba(190,235,255,.12);font-size:12px;color:var(--ink);cursor:pointer;max-width:100%;overflow:hidden}
+  #statusText{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #status:hover{border-color:rgba(190,235,255,.32)}
   #status i{width:7px;height:7px;border-radius:50%;background:#46e39a;flex:none}
   #status.off i{background:#ff6b6b}
@@ -160,6 +161,7 @@
   </div>
   <div class="navRight">
     <button class="navBtn" id="bConn">Choose connection</button>
+    <a class="navBtn" href="/downloads" target="_blank" id="bDlNav">Downloads</a>
     <button class="navBtn primary" id="bSendNav">Send to phone</button>
   </div>
 </header>
@@ -272,7 +274,9 @@ function makeCard(d){
 }
 function place(c){
   const d=c.data;
-  c.el.style.transform = `translate3d(${d.x*W()}px,${d.y*H()}px,0) translate(-50%,-50%) rotate(${d.rot||0}deg) scale(${d.scale||1})`;
+  const pad=Math.min(W()*0.45,130);
+  const px=W()<520?Math.min(Math.max(d.x*W(),pad),W()-pad):d.x*W();
+  c.el.style.transform = `translate3d(${px}px,${d.y*H()}px,0) translate(-50%,-50%) rotate(${d.rot||0}deg) scale(${d.scale||1})`;
 }
 function updateBody(){ document.body.classList.toggle('has-cards', cards.size>0); }
 
@@ -533,6 +537,8 @@ $('#obFileIn').onchange = async e => {
 };
 
 async function pushFileToPhone(file){
+  const MAX_BYTES = 1024 * 1024 * 1024;
+  if(file.size > MAX_BYTES) return toast(`${file.name} exceeds 1 GB limit`);
   toast(`Sending ${file.name} to phone outbox`);
   const r = await fetch(`/api/push?name=${encodeURIComponent(file.name)}&mime=${encodeURIComponent(file.type||'application/octet-stream')}&size=${file.size}`, {
     method: 'POST',
@@ -540,7 +546,7 @@ async function pushFileToPhone(file){
   });
   const j = await r.json();
   if(j.ok){ toast(`${file.name} ready on phone`); refreshOutbox(); $('#outboxDrawer').classList.add('on'); }
-  else toast('Could not send ' + file.name);
+  else toast(j.error === 'too_large' ? `${file.name} exceeds 1 GB limit` : ('Could not send ' + file.name));
 }
 
 let dragDepth = 0;

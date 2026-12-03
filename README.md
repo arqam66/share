@@ -1,4 +1,4 @@
-# Send Master
+﻿# Send Master
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Platform](https://img.shields.io/badge/PC-Windows%2010%2F11-0078D6?logo=windows)](#requirements)
@@ -6,7 +6,7 @@
 [![Node](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js)](#requirements)
 [![Tests](https://img.shields.io/badge/Tests-Playwright%20passing-brightgreen)](#testing)
 
-**Send Master** flicks files from your Android phone to your Windows PC. Transfers happen directly between the two devices — over your Wi-Fi **or** a USB cable — and never touch the internet or any cloud. A small receiver runs on the PC and shows files landing, in real time, on a "desk" window.
+**Send Master** flicks files from your Android phone to your Windows PC. Transfers happen directly between the two devices â€” over your Wi-Fi **or** a USB cable â€” and never touch the internet or any cloud. A small receiver runs on the PC and shows files landing, in real time, on a "desk" window.
 
 - **Phone app:** `android/` (plain Android, no Gradle).
 - **PC receiver:** `pc/server.js` (Node.js, zero dependencies) plus a desk window opened in your browser.
@@ -15,16 +15,16 @@
 
 ## Features
 
-- **Local-only transfer** — phone and PC talk directly (port 7777). No cloud, no accounts, no sign-in.
-- **Flick to send** — share a photo/video from any app, or use the in-app flick gesture to send it flying to the PC.
-- **Desk window** — files land visually on a desk; drag, scale, open, reveal-in-folder, remove-from-desk.
-- **Gallery flick** — while viewing a photo/video in Gallery, flick your wrist and Send Master presses Share → "Flick to PC" for you.
-- **Discovery** — the PC answers UDP broadcasts on port 7778, so the phone finds it automatically on the same network.
-- **USB / no-Wi-Fi mode** — works over a USB cable via `adb reverse` (see [Sharing without Wi-Fi](#sharing-without-wi-fi)).
-- **No dependencies** — the PC receiver is a single Node.js file using only built-in modules.
-- **Configurable save folder** — set `SENDMASTER_DIR` to change where received files are stored (default: `Downloads\Send Master`).
-- **Resume / range support** — large files stream with live progress; the desk tracks upload progress in real time.
-- **1 GB max transfer** — files up to 1 GB are accepted; larger sends are rejected cleanly with a `too_large` error.
+- **Local-only transfer** â€” phone and PC talk directly (port 7777). No cloud, no accounts, no sign-in.
+- **Flick to send** â€” share a photo/video from any app, or use the in-app flick gesture to send it flying to the PC.
+- **Desk window** â€” files land visually on a desk; drag, scale, open, reveal-in-folder, remove-from-desk.
+- **Gallery flick** â€” while viewing a photo/video in Gallery, flick your wrist and Send Master presses Share â†’ "Flick to PC" for you.
+- **Discovery** â€” the PC answers UDP broadcasts on port 7778, so the phone finds it automatically on the same network.
+- **USB / no-Wi-Fi mode** â€” works over a USB cable via `adb reverse` (see [Sharing without Wi-Fi](#sharing-without-wi-fi)).
+- **No dependencies** â€” the PC receiver is a single Node.js file using only built-in modules.
+- **Configurable save folder** â€” set `SENDMASTER_DIR` to change where received files are stored (default: `Downloads\Send Master`).
+- **Resume / range support** â€” large files stream with live progress; the desk tracks upload progress in real time.
+- **1 GB max transfer** â€” files up to 1 GB are accepted; larger sends are rejected cleanly with a `too_large` error.
 
 ---
 
@@ -34,7 +34,7 @@
 flowchart LR
     subgraph Phone["Android phone (Send Master app)"]
         UI["WebView UI<br/>assets/index.html"]
-        BR["Bridge (JS ↔ Java)"]
+        BR["Bridge (JS â†” Java)"]
         NET["HTTP / UDP client"]
         UI <--> BR
         BR <--> NET
@@ -114,7 +114,7 @@ sequenceDiagram
 - **PC:** Windows 10/11, [Node.js](https://nodejs.org) LTS (18+). No `npm install` needed.
 - **Phone:** Android 10 or newer.
 - **Network (Wi-Fi mode):** Phone and PC on the same Wi-Fi (private network, not guest/isolated).
-- **USB mode:** a USB cable + `adb` (Android platform tools) — no Wi-Fi required.
+- **USB mode:** a USB cable + `adb` (Android platform tools) â€” no Wi-Fi required.
 
 ---
 
@@ -136,14 +136,14 @@ Received files are saved to `Downloads\Send Master` (override with `SENDMASTER_D
 
 1. Download `SendMaster.apk` from the [Releases page](../../releases/latest), or sideload from the PC at `http://<pc-ip>:7777/get`.
 2. Open the file; allow installs from your browser/file manager when prompted.
-3. If Play Protect warns, tap **More details → Install anyway** (debug-signed).
+3. If Play Protect warns, tap **More details â†’ Install anyway** (debug-signed).
 
 ---
 
 ## Usage
 
 1. Open Send Master on the phone. Your PC appears in the list (auto-discovered). If not, type the PC's IP (e.g. `192.168.1.20`) and add it.
-2. Pick photos/files, or use **Share → Flick to PC** from your gallery.
+2. Pick photos/files, or use **Share â†’ Flick to PC** from your gallery.
 3. Files land on the desk window. They are saved to `Downloads\Send Master` on the PC.
 
 ### Desk controls
@@ -158,7 +158,7 @@ Received files are saved to `Downloads\Send Master` (override with `SENDMASTER_D
 
 ## Sharing without Wi-Fi
 
-Send Master works over a USB cable — no Wi-Fi, no router, no internet. The phone talks to `127.0.0.1` and the PC forwards the port through ADB.
+Send Master works over a USB cable â€” no Wi-Fi, no router, no internet. The phone talks to `127.0.0.1` and the PC forwards the port through ADB.
 
 **On the PC (one-time setup):**
 
@@ -198,13 +198,13 @@ $env:SENDMASTER_DIR = "D:\Received"; $env:SKS_PORT = "8080"; node pc\server.js
 
 ### PC receiver
 
-No build step — just run:
+No build step â€” just run:
 
 ```bash
 node pc/server.js
 ```
 
-Integrity (v1.2.0): `pc/server.js` SHA-256 = `41D8E10F4871A608B8884F50695EEC3AB0E283C0F2BE09E9E9C20553FB555AB7`
+Integrity (v1.2.0): `pc/server.js` SHA-256 = `124ac04cb1d67b23a6c79bc2cfb58711e4a472747c86d7267247827fb9e0877a`
 
 ### Android APK
 
@@ -240,7 +240,7 @@ python tools/make_icon.py .   # writes pc/icon.ico, pc/desk/icon.png, android ic
 | GET | `/SendMaster.apk` | APK download (if present beside `pc/`). |
 | POST | `/api/open`, `/api/reveal`, `/api/remove`, `/api/save-folder`, `/api/open-dir` | Desk actions (localhost only). |
 
-Discovery: UDP broadcast `SKS?` on port 7778 → JSON reply `{ app, name, port, ips }`.
+Discovery: UDP broadcast `SKS?` on port 7778 â†’ JSON reply `{ app, name, port, ips }`.
 
 ---
 
@@ -254,16 +254,16 @@ node --check pc/server.js
 python tests/test_desk_ui.py
 ```
 
-The suite covers: desk/install page load, no console errors, API info, announce→upload→land flow, file serving, card removal, responsive overflow, SSE reachability.
+The suite covers: desk/install page load, no console errors, API info, announceâ†’uploadâ†’land flow, file serving, card removal, responsive overflow, SSE reachability.
 
 ---
 
 ## Troubleshooting
 
 - **PC not showing on the phone:** both must be on the same Wi-Fi (or USB-forwarded); receiver running; Windows Firewall allows port 7777 on private networks. Guest/isolated Wi-Fi blocks discovery.
-- **Port already in use:** another Send Master instance is running — use `Stop Send Master.vbs`, or set `SKS_PORT`.
+- **Port already in use:** another Send Master instance is running â€” use `Stop Send Master.vbs`, or set `SKS_PORT`.
 - **Files not saving:** check `SENDMASTER_DIR` points to a writable folder; the receiver creates it on start.
-- **Play Protect warning:** expected for debug-signed APKs — tap **More details → Install anyway**.
+- **Play Protect warning:** expected for debug-signed APKs â€” tap **More details â†’ Install anyway**.
 - **Transfer over 1 GB:** sends larger than 1 GB are refused with `413 too_large`. Split oversized files or keep them under the cap.
 - **Large file stalls:** keep the screen on; uploads stream with progress. Re-sending overwrites via unique naming (`file (2).ext`).
 - **USB mode not connecting:** re-run `adb reverse tcp:7777 tcp:7777`; confirm `adb devices` lists the phone; ensure USB debugging is enabled.
@@ -281,43 +281,22 @@ The suite covers: desk/install page load, no console errors, API info, announce�
 
 ### v1.2.0 (current)
 
-- **Tag:** `v1.2.0` — https://github.com/arqam66/share/releases/tag/v1.2.0
-- **Phone:** `SendMaster.apk` (Android 10+, debug-signed) — build with `bash tools/build-apk.sh`
+- **Tag:** `v1.2.0` â€” https://github.com/arqam66/share/releases/tag/v1.2.0
+- **Phone:** `SendMaster.apk` (Android 10+, debug-signed) â€” build with `bash tools/build-apk.sh`
 - **PC (Node):** `Send-Master-PC-1.2.0.zip` (Node.js receiver + desk window)
 - **PC (exe):** `SendMaster.exe` (standalone Windows executable, no Node required)
 
 **Changelog (v1.2.0)**
-- Install/download page moved out of the server into its own file and served at its own route (`/install`, alias `/get`) — the download section is now separate and standalone.
-- File transfers capped at 1 GB max; oversized sends are rejected with `413 too_large`.
-- Version bump to 1.2.0.
-
-### v1.1.0
-
-- **Tag:** `v1.1.0` — https://github.com/arqam66/share/releases/tag/v1.1.0
-- **Phone:** `SendMaster.apk` (Android 10+, debug-signed) — build with `bash tools/build-apk.sh`
-- **PC (Node):** `Send-Master-PC-1.1.0.zip` (Node.js receiver + desk window)
-- **PC (exe):** `SendMaster.exe` (standalone Windows executable, no Node required)
-
-**Changelog (v1.1.0)**
-- Standalone Windows `.exe` receiver (Node.js SEA) — no Node.js install required.
-- Improved WCAG contrast (accent `#9b7cff`).
-- Guarded against negative file sizes.
-- USB / no-Wi-Fi transfer documented.
-- Professional README with architecture & sequence diagrams.
-
-**Changelog**
-
-- Initial public release of Send Master.
-- Flick-to-PC file transfer over local Wi-Fi with a desk window.
-- Gallery flick accessibility service.
-- UDP discovery on port 7778.
-- Range-request file serving and live upload progress.
-- USB / no-Wi-Fi transfer via `adb reverse`.
+- Separate install (`/install`, alias `/get`) and downloads (`/downloads`) sections.
+- Bidirectional Phone â†” PC transfer (`Send to phone` outbox + Android `From PC` inbox) and `?download=1` attachment downloads.
+- Professional top navbar with **Choose connection** picker for Wi-Fi, Tailscale, Bluetooth PAN, and USB (`127.0.0.1`).
+- Strict 1 GB max transfer cap (`413 too_large` on oversized files) with zero-buffering streaming.
+- Zero Java warnings (`-Xlint:all -Werror` clean) and embedded `.exe` app icon + APK asset.
 
 ### Release process
 
 1. Bump `versionName`/`versionCode` in `android/AndroidManifest.xml` and `--version-name` in `tools/build-apk.sh`.
-2. Run `bash tools/build-apk.sh` → `SendMaster.apk`.
+2. Run `bash tools/build-apk.sh` â†’ `SendMaster.apk`.
 3. Zip the `pc/` folder as `Send-Master-PC-<version>.zip`.
 4. Tag: `git tag v<version> && git push origin v<version>`.
 5. Create a GitHub Release from the tag and attach the APK + ZIP.
@@ -326,7 +305,7 @@ The suite covers: desk/install page load, no console errors, API info, announce�
 
 ## License
 
-MIT — see [LICENSE](LICENSE).
+MIT â€” see [LICENSE](LICENSE).
 
 ## Source & support
 

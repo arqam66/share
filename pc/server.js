@@ -216,14 +216,38 @@ const server = http.createServer(async (req, res) => {
     }
     // install / download page for the phone: http://<pc-ip>:7777/install (alias: /get)
     const APK = path.join(__dirname, '..', 'SendMaster.apk');
-    if (p === '/SendMaster.apk' && fs.existsSync(APK)) {
-      res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': fs.statSync(APK).size, 'Content-Disposition': 'attachment; filename="SendMaster.apk"' });
-      return fs.createReadStream(APK).pipe(res);
+    if (p === '/SendMaster.apk') {
+      if (fs.existsSync(APK)) {
+        res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': fs.statSync(APK).size, 'Content-Disposition': 'attachment; filename="SendMaster.apk"' });
+        return fs.createReadStream(APK).pipe(res);
+      }
+      if (isSea) {
+        try {
+          const apkBuf = Buffer.from(sea.getRawAsset('SendMaster.apk'));
+          res.writeHead(200, { 'Content-Type': 'application/vnd.android.package-archive', 'Content-Length': apkBuf.length, 'Content-Disposition': 'attachment; filename="SendMaster.apk"' });
+          return res.end(apkBuf);
+        } catch (e) {}
+      }
+      res.writeHead(404); return res.end('SendMaster.apk not found');
     }
     if (p === '/install' || p === '/get') {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
       if (INSTALL_HTML_IS_CONTENT) return res.end(INSTALL_HTML);
       return fs.createReadStream(INSTALL_HTML).pipe(res);
+    }
+    if (p === '/downloads') {
+      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+      const itemsHtml = outbox.items.map(it => {
+        const sizeStr = it.size ? (it.size >= 1048576 ? (it.size / 1048576).toFixed(1) + ' MB' : Math.max(1, Math.round(it.size / 1024)) + ' KB') : (it.kind || 'item');
+        const safeTitle = String(it.name || 'File').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+        const action = it.file
+          ? `<a class="btn" href="/outbox/${encodeURIComponent(it.file)}?download=1" download="${encodeURIComponent(it.file)}">Download</a>`
+          : `<span class="dim">${safeTitle}</span>`;
+        return `<div class="row"><div><b>${safeTitle}</b><small>${sizeStr}</small></div>${action}</div>`;
+      }).join('') || '<p class="dim">No files queued for download yet. Push files from the PC desk first.</p>';
+      return res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Send Master Downloads</title>
+<style>*{box-sizing:border-box;margin:0;padding:0}body{min-height:100vh;background:#111317;color:#f3f4f6;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;padding:24px;display:flex;justify-content:center}.wrap{width:100%;max-width:540px}header{display:flex;align-items:center;justify-content:space-between;padding-bottom:16px;border-bottom:1px solid rgba(255,255,255,.08)}h1{font-size:20px;font-weight:600}.sub{margin-top:6px;font-size:13px;color:rgba(243,244,246,.62)}.list{margin-top:16px;display:grid;gap:10px}.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px;border-radius:12px;background:#181b21;border:1px solid rgba(255,255,255,.08)}.row b{display:block;font-size:14px;word-break:break-word}.row small{font-size:12px;color:rgba(243,244,246,.62)}.btn{display:inline-block;padding:8px 14px;border-radius:9px;background:#f3f4f6;color:#111317;text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}.link{color:#7cc7ff;text-decoration:none;font-size:13px}.dim{color:rgba(243,244,246,.55);font-size:13px}</style>
+</head><body><div class="wrap"><header><div><h1>Downloads</h1><div class="sub">Files ready for your phone (up to 1 GB max)</div></div><a class="link" href="/install">Get Android app</a></header><div class="list">${itemsHtml}</div></div></body></html>`);
     }
     if (p === '/api/info') {
       const net = networkDetails();
@@ -241,11 +265,64 @@ const server = http.createServer(async (req, res) => {
       return send(res, 200, { ok: true });
     }
 
+    // Shared streaming helper with strict 1 GB cap and single-response guard
+    function streamToFile(dest, total, declaredSize, onProgress, onComplete, onTooLarge) {
+      if (total > MAX_FILE_SIZE || declaredSize > MAX_FILE_SIZE) {
+        if (onTooLarge) onTooLarge();
+        return send(res, 413, { ok: false, error: 'too_large', max: MAX_FILE_SIZE });
+      }
+      const tmp = dest + '.part';
+      const out = fs.createWriteStream(tmp);
+      let got = 0, lastSent = 0, finished = false;
+      const cleanup = () => { out.destroy(); fs.unlink(tmp, () => {}); };
+      req.on('data', c => {
+        if (finished) return;
+        got += c.length;
+        if (got > MAX_FILE_SIZE) {
+          finished = true;
+          req.unpipe(out);
+          cleanup();
+          req.destroy();
+          if (onTooLarge) onTooLarge();
+          return send(res, 413, { ok: false, error: 'too_large', max: MAX_FILE_SIZE });
+        }
+        const now = Date.now();
+        if (onProgress && total && now - lastSent > 120) { lastSent = now; onProgress(got / total); }
+      });
+      req.pipe(out);
+      out.on('finish', () => {
+        if (finished) return;
+        finished = true;
+        if (total && got < total) {
+          fs.unlink(tmp, () => {});
+          if (onTooLarge) onTooLarge();
+          return send(res, 400, { ok: false, error: 'incomplete' });
+        }
+        fs.renameSync(tmp, dest);
+        onComplete(got);
+      });
+      out.on('error', err => {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        if (onTooLarge) onTooLarge();
+        if (!res.headersSent) send(res, 500, { ok: false, error: String(err.message || err) });
+      });
+      req.on('aborted', () => {
+        if (finished) return;
+        finished = true;
+        cleanup();
+        if (onTooLarge) onTooLarge();
+      });
+    }
+
     // Phone announces a file before streaming it, so the desk can start the flight instantly
     if (p === '/api/announce' && req.method === 'POST') {
       const b = await readJson(req);
+      const size = Math.max(0, Number(b.size) || 0);
+      if (size > MAX_FILE_SIZE) return send(res, 413, { ok: false, error: 'too_large', max: MAX_FILE_SIZE });
       const card = {
-        id: String(b.id || Date.now()), name: safeName(b.name), mime: b.mime || '', size: Math.max(0, Number(b.size) || 0),
+        id: String(b.id || Date.now()), name: safeName(b.name), mime: b.mime || '', size,
         kind: kindOf(b.mime, b.name || ''), thumb: typeof b.thumb === 'string' && b.thumb.length < 600000 ? b.thumb : null,
         from: String(b.from || 'Phone').slice(0, 60), ...landingSpot(), scale: 1, ts: Date.now(),
       };
@@ -258,34 +335,28 @@ const server = http.createServer(async (req, res) => {
       const id = String(url.searchParams.get('id') || Date.now());
       const name = safeName(decodeURIComponent(url.searchParams.get('name') || 'file'));
       const mime = url.searchParams.get('mime') || '';
-      const total = Math.max(0, Number(req.headers['content-length'] || url.searchParams.get('size') || 0));
+      const declaredSize = Math.max(0, Number(url.searchParams.get('size') || 0));
+      const total = Math.max(0, Number(req.headers['content-length'] || 0)) || declaredSize;
       const dest = uniquePath(RECEIVE_DIR, name);
-      const tmp = dest + '.part';
-      const out = fs.createWriteStream(tmp);
-      let got = 0, lastSent = 0;
-      if (total > MAX_FILE_SIZE) { return send(res, 413, { ok: false, error: 'too_large', max: MAX_FILE_SIZE }); }
-      req.on('data', c => {
-        got += c.length;
-        const now = Date.now();
-        if (got > MAX_FILE_SIZE) { out.destroy(); fs.unlink(tmp, () => {}); broadcast({ type: 'failed', id }); return send(res, 413, { ok: false, error: 'too_large', max: MAX_FILE_SIZE }); }
-        if (total && now - lastSent > 120) { lastSent = now; broadcast({ type: 'progress', id, p: got / total }); }
-      });
-      req.pipe(out);
-      out.on('finish', () => {
-        if (total && got < total) { fs.unlink(tmp, () => {}); broadcast({ type: 'failed', id }); return send(res, 400, { ok: false, error: 'incomplete' }); }
-        fs.renameSync(tmp, dest);
-        const base = pending.get(id) || { id, name, mime, kind: kindOf(mime, name), ...landingSpot(), scale: 1, from: 'Phone', ts: Date.now() };
-        pending.delete(id);
-        const card = { ...base, file: path.basename(dest), name: path.basename(dest), size: got };
-        delete card.thumb;
-        desk.cards = desk.cards.filter(c => c.id !== id);
-        desk.cards.push(card);
-        saveDesk();
-        broadcast({ type: 'landed', card });
-        console.log(`[received] ${card.name} (${(got / 1048576).toFixed(2)} MB) from ${card.from}`);
-        send(res, 200, { ok: true, saved: dest });
-      });
-      req.on('aborted', () => { out.destroy(); fs.unlink(tmp, () => {}); broadcast({ type: 'failed', id }); });
+      streamToFile(
+        dest,
+        total,
+        declaredSize,
+        ratio => broadcast({ type: 'progress', id, p: ratio }),
+        got => {
+          const base = pending.get(id) || { id, name, mime, kind: kindOf(mime, name), ...landingSpot(), scale: 1, from: 'Phone', ts: Date.now() };
+          pending.delete(id);
+          const card = { ...base, file: path.basename(dest), name: path.basename(dest), size: got };
+          delete card.thumb;
+          desk.cards = desk.cards.filter(c => c.id !== id);
+          desk.cards.push(card);
+          saveDesk();
+          broadcast({ type: 'landed', card });
+          console.log(`[received] ${card.name} (${(got / 1048576).toFixed(2)} MB) from ${card.from}`);
+          send(res, 200, { ok: true, saved: dest });
+        },
+        () => broadcast({ type: 'failed', id })
+      );
       return;
     }
 
@@ -365,24 +436,16 @@ const server = http.createServer(async (req, res) => {
       }
       const name = safeName(decodeURIComponent(url.searchParams.get('name') || 'file'));
       const mime = url.searchParams.get('mime') || MIME[path.extname(name).toLowerCase()] || 'application/octet-stream';
-      const total = Math.max(0, Number(req.headers['content-length'] || url.searchParams.get('size') || 0));
+      const declaredSize = Math.max(0, Number(url.searchParams.get('size') || 0));
+      const total = Math.max(0, Number(req.headers['content-length'] || 0)) || declaredSize;
       const dest = uniquePath(OUTBOX_DIR, name);
-      const tmp = dest + '.part';
-      const out = fs.createWriteStream(tmp);
-      let got = 0;
-      if (total > MAX_FILE_SIZE) { return send(res, 413, { ok: false, error: 'too_large', max: MAX_FILE_SIZE }); }
-      req.on('data', c => { got += c.length; if (got > MAX_FILE_SIZE) { out.destroy(); fs.unlink(tmp, () => {}); return send(res, 413, { ok: false, error: 'too_large', max: MAX_FILE_SIZE }); } });
-      req.pipe(out);
-      out.on('finish', () => {
-        if (total && got < total) { fs.unlink(tmp, () => {}); return send(res, 400, { ok: false, error: 'incomplete' }); }
-        fs.renameSync(tmp, dest);
+      streamToFile(dest, total, declaredSize, null, got => {
         const item = { id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), name: path.basename(dest), file: path.basename(dest), mime, kind: kindOf(mime, name), size: got, from: PC_NAME, ts: Date.now() };
         outbox.items.unshift(item); saveOutbox();
         broadcast({ type: 'outbox_added', item });
         console.log(`[pushed] ${item.name} (${(got / 1048576).toFixed(2)} MB) -> phone outbox`);
         send(res, 200, { ok: true, item });
       });
-      req.on('aborted', () => { out.destroy(); fs.unlink(tmp, () => {}); });
       return;
     }
 

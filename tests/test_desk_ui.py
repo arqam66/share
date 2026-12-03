@@ -66,10 +66,18 @@ def run():
         assert not page_errors, f"page errors: {page_errors}"
         assert not console_errors, f"console errors: {console_errors}"
 
-        # 3. Install page
+        # 3. Separate Install & Downloads pages
         page2 = browser.new_page()
+        page2_errors = []
+        page2.on("pageerror", lambda e: page2_errors.append(str(e)))
+        page2.on("console", lambda m: page2_errors.append(m.text) if m.type == "error" else None)
+        page2.goto(BASE + "/install", wait_until="networkidle")
+        assert "Download SendMaster.apk" in page2.content()
         page2.goto(BASE + "/get", wait_until="networkidle")
         assert "Send Master" in page2.content()
+        page2.goto(BASE + "/downloads", wait_until="networkidle")
+        assert "Downloads" in page2.content()
+        assert not page2_errors, f"install/downloads errors: {page2_errors}"
         page2.close()
 
         # 4. API info
@@ -116,8 +124,21 @@ def run():
         assert ob_dl.status == 200 and ob_dl.body() == b"from_pc" and "attachment" in ob_dl.headers.get("content-disposition", "")
         page.click("#bSendPhone")
         assert page.locator("#outboxDrawer.on").count() == 1, "outboxDrawer did not open"
+        dl_page = browser.new_page()
+        dl_page.goto(BASE + "/downloads", wait_until="networkidle")
+        assert "pc_to_phone.txt" in dl_page.content(), "pushed file missing from /downloads"
+        dl_page.close()
         page.request.post(BASE + "/api/outbox/remove", data=json.dumps({"id": pushed["id"]}), headers={"Content-Type": "application/json"})
         page.click("#obClose")
+
+        # 7d. 1 GB hard cap enforcement (413 too_large)
+        over_1gb = (1024 * 1024 * 1024) + 1
+        r_ann_big = page.request.post(BASE + "/api/announce", data=json.dumps({"id": "big1", "name": "huge.bin", "size": over_1gb}), headers={"Content-Type": "application/json"})
+        assert r_ann_big.status == 413 and r_ann_big.json().get("error") == "too_large", f"expected 413 on announce: {r_ann_big.status}"
+        r_up_big = page.request.post(BASE + f"/api/upload?id=big1&name=huge.bin&size={over_1gb}", data=b"x", headers={"Content-Type": "application/octet-stream"})
+        assert r_up_big.status == 413 and r_up_big.json().get("error") == "too_large", f"expected 413 on upload: {r_up_big.status}"
+        r_push_big = page.request.post(BASE + f"/api/push?name=huge.bin&size={over_1gb}", data=b"x", headers={"Content-Type": "application/octet-stream"})
+        assert r_push_big.status == 413 and r_push_big.json().get("error") == "too_large", f"expected 413 on push: {r_push_big.status}"
 
         # 8. Remove card from desk
         page.evaluate("async () => (await fetch('/api/remove', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ids:['pw1']})})).json()")
