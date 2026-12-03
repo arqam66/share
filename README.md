@@ -1,30 +1,47 @@
 ﻿# Send Master
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Release](https://img.shields.io/badge/Release-v1.2.0-111317)](https://github.com/arqam66/share/releases/tag/v1.2.0)
 [![Platform](https://img.shields.io/badge/PC-Windows%2010%2F11-0078D6?logo=windows)](#requirements)
 [![Platform](https://img.shields.io/badge/Phone-Android%2010%2B-3DDC84?logo=android)](#requirements)
 [![Node](https://img.shields.io/badge/Node.js-18%2B-339933?logo=node.js)](#requirements)
 [![Tests](https://img.shields.io/badge/Tests-Playwright%20passing-brightgreen)](#testing)
 
-**Send Master** flicks files from your Android phone to your Windows PC. Transfers happen directly between the two devices â€” over your Wi-Fi **or** a USB cable â€” and never touch the internet or any cloud. A small receiver runs on the PC and shows files landing, in real time, on a "desk" window.
+**Send Master** is a zero-cloud, bidirectional file transfer tool between your **Android phone** and **Windows PC**. Transfers happen directly over **Wi-Fi**, **Tailscale**, **Bluetooth tethering (PAN)**, or a **USB cable (`adb reverse`)** — supporting photos, 1 GB+ streaming-capped videos, documents, links, and notes with real-time progress and a spatial PC desk UI.
 
-- **Phone app:** `android/` (plain Android, no Gradle).
-- **PC receiver:** `pc/server.js` (Node.js, zero dependencies) plus a desk window opened in your browser.
+- **Phone app (`android/`):** Native Android `WebView` + Java bridge + Accessibility wrist-flick service (compiled directly with Android SDK build-tools, no Gradle required).
+- **PC receiver (`pc/`):** Zero-dependency Node.js HTTP + SSE + UDP discovery server, compiled into a standalone Windows executable (`SendMaster.exe` via Node.js SEA) with an embedded icon and APK.
 
 ---
 
-## Features
+## Visual Tour
 
-- **Local-only transfer** â€” phone and PC talk directly (port 7777). No cloud, no accounts, no sign-in.
-- **Flick to send** â€” share a photo/video from any app, or use the in-app flick gesture to send it flying to the PC.
-- **Desk window** â€” files land visually on a desk; drag, scale, open, reveal-in-folder, remove-from-desk.
-- **Gallery flick** â€” while viewing a photo/video in Gallery, flick your wrist and Send Master presses Share â†’ "Flick to PC" for you.
-- **Discovery** â€” the PC answers UDP broadcasts on port 7778, so the phone finds it automatically on the same network.
-- **USB / no-Wi-Fi mode** â€” works over a USB cable via `adb reverse` (see [Sharing without Wi-Fi](#sharing-without-wi-fi)).
-- **No dependencies** â€” the PC receiver is a single Node.js file using only built-in modules.
-- **Configurable save folder** â€” set `SENDMASTER_DIR` to change where received files are stored (default: `Downloads\Send Master`).
-- **Resume / range support** â€” large files stream with live progress; the desk tracks upload progress in real time.
-- **1 GB max transfer** â€” files up to 1 GB are accepted; larger sends are rejected cleanly with a `too_large` error.
+### PC Desk & Choose Connection Navbar
+Files sent from your phone land directly on the drafting-mat desk and save locally to `Downloads\Send Master`. Use the top navbar to switch or copy your active transport (**Wi-Fi**, **Tailscale**, **Bluetooth PAN**, or **USB**), open the separate **Downloads** view, or push files back to your phone.
+
+![PC Desk and Choose Connection UI](docs/images/pc-desk.png)
+
+### Android App, Separate Downloads & Install Sections
+
+| Mobile Home (`android/assets/index.html`) | Separate Downloads (`/downloads`) | Separate App Install (`/install`) |
+|:---:|:---:|:---:|
+| ![Android Home UI](docs/images/android-home.png) | ![Separate PC Downloads Page](docs/images/pc-downloads.png) | ![Separate APK Install Page](docs/images/pc-install.png) |
+
+---
+
+## Key Features
+
+- **Bidirectional Transfer (Phone ↔ PC):**
+  - **Phone → PC:** Pick media/files, share from any Android app (`Share → Flick to PC`), or flick your wrist; files stream straight to `Downloads\Send Master` on your PC.
+  - **PC → Phone:** Drag-and-drop files onto the PC desk or click **Send to phone** to queue files in the outbox, then download them in the Android app's **From PC** inbox (saved to `Downloads/Send Master` via `MediaStore`) or via `/downloads` in any mobile browser.
+- **Four Connectivity Modes (No Cloud, No Account):**
+  - **Wi-Fi / LAN:** Auto-discovered via UDP broadcast on port `7778`.
+  - **Tailscale (`100.64.0.0/10`):** Works across cellular/remote networks with automatic interface classification.
+  - **Bluetooth PAN (Tethering):** Works without Wi-Fi or cables over Bluetooth network tethering (`192.168.44.1` / `192.168.45.1` / PAN adapter).
+  - **USB Cable (`adb reverse`):** Zero-wireless mode over `127.0.0.1:7777`.
+- **1 GB Hard Cap & Zero-Buffering Streaming:** Streams uploads and downloads chunk-by-chunk directly to/from disk with HTTP `206 Partial Content` `Range` support for video scrubbing. Transfers exceeding **1 GB** (`1,073,741,824` bytes) are cleanly refused with `413 too_large`.
+- **Separate `/install` & `/downloads` Pages:** Cleanly decoupled from the main desk UI and embedded inside `SendMaster.exe` so phones can sideload `SendMaster.apk` or fetch outbox files directly.
+- **Zero-Slop Crafted UI & Spatial Desk:** Neutral graphite mobile shell and drafting-mat PC canvas with drag, throw-glide, wheel/pinch zoom, multi-select stacking, and folder export.
 
 ---
 
@@ -32,173 +49,279 @@
 
 ```mermaid
 flowchart LR
-    subgraph Phone["Android phone (Send Master app)"]
-        UI["WebView UI<br/>assets/index.html"]
-        BR["Bridge (JS â†” Java)"]
-        NET["HTTP / UDP client"]
+    subgraph Phone["Android Phone (SendMaster.apk)"]
+        UI["WebView UI<br/>android/assets/index.html"]
+        BR["Java Bridge (SKS)<br/>MainActivity.java"]
+        ACC["Gallery Flick Service<br/>FlickService + FlickDetector"]
+        NET["HTTP / UDP Client"]
+        MS[("Phone Downloads<br/>MediaStore Downloads/Send Master")]
         UI <--> BR
+        ACC --> BR
         BR <--> NET
+        BR --> MS
     end
 
-    subgraph PC["Windows PC (receiver)"]
-        SRV["Node.js receiver<br/>pc/server.js :7777"]
-        DESK["Desk window<br/>/desk (Edge/Chrome)"]
-        UDP["UDP discovery<br/>:7778"]
-        FS[("Received files<br/>Downloads\\Send Master")]
+    subgraph PC["Windows PC (SendMaster.exe / node pc/server.js)"]
+        SRV["HTTP + SSE Server :7777<br/>pc/server.js"]
+        DESK["PC Desk UI<br/>/desk"]
+        DL["Separate Download Sections<br/>/install & /downloads"]
+        UDP["UDP Discovery :7778"]
+        FS[("Local Storage<br/>Downloads\\Send Master + .outbox")]
         SRV --> DESK
-        SRV --> FS
+        SRV --> DL
+        SRV <--> FS
         SRV <--> UDP
     end
 
-    NET -- "HTTP POST /api/announce, /api/upload" --> SRV
+    NET -- "POST /api/announce, /api/upload, /api/text" --> SRV
+    NET -- "GET /api/outbox, /outbox/* (Range)" --> SRV
     NET -- "UDP broadcast SKS? :7778" --> UDP
-    UDP -- "JSON {app,name,port,ips}" --> NET
-    SRV -- "SSE /events (incoming, progress, landed)" --> DESK
-    DESK -- "GET /files/* (range)" --> SRV
+    UDP -- "JSON {app, name, port, ips, transports}" --> NET
+    SRV -- "SSE /events (incoming, progress, landed, outbox)" --> DESK
 ```
 
-### Transfer flow
+### Bidirectional Transfer Sequence
 
 ```mermaid
 sequenceDiagram
-    participant P as Phone app
-    participant S as PC receiver
-    participant D as Desk window
+    participant P as Android App
+    participant S as PC Server (:7777 / :7778)
+    participant D as PC Desk UI
 
-    P->>S: UDP broadcast "SKS?" (port 7778)
-    S-->>P: JSON {app, name, port, ips}
+    Note over P,S: Discovery (Wi-Fi / Tailscale / Bluetooth PAN / USB)
+    P->>S: UDP "SKS?" :7778 or HTTP GET /api/info
+    S-->>P: {app: "SendMaster", name, port, ips, transports}
+
+    Note over P,D: Phone to PC (1 GB Max Streaming)
     P->>S: POST /api/announce {id, name, mime, size, thumb}
-    S-->>D: SSE "incoming" (card starts flying)
-    S-->>P: {ok:true}
-    P->>S: POST /api/upload?id=...&name=... (raw bytes)
-    S-->>D: SSE "progress" (live bar)
-    S->>S: save file to RECEIVE_DIR
-    S-->>D: SSE "landed" (card lands on desk)
-    S-->>P: {ok:true, saved}
+    S-->>D: SSE "incoming" (card flies onto desk)
+    P->>S: POST /api/upload?id=...&name=... (raw stream)
+    S-->>D: SSE "progress" (live progress bar)
+    S->>S: Stream to Downloads\Send Master
+    S-->>D: SSE "landed" (card settles locally)
+    S-->>P: 200 {ok: true, saved}
+
+    Note over D,P: PC to Phone (Outbox & Downloads)
+    D->>S: POST /api/push?name=... (file stream <= 1 GB)
+    S-->>D: SSE "outbox_added"
+    P->>S: GET /api/outbox
+    S-->>P: {items: [...]}
+    P->>S: GET /outbox/<file>?download=1
+    S-->>P: 200 Stream -> MediaStore Downloads/Send Master
 ```
 
-### PC receiver (`pc/`)
+---
 
-| File | Purpose |
-|------|---------|
-| `server.js` | HTTP + SSE + UDP discovery receiver. Saves files to `RECEIVE_DIR`. |
-| `Send Master.vbs` | Launcher: starts receiver quietly and opens the desk window. |
-| `Send Master (background).vbs` | Starts receiver without opening a window. |
-| `Stop Send Master.vbs` | Stops the running receiver. |
-| `desk/index.html` | The desk window UI (drag / scale / open cards). |
-| `icon.ico`, `desk/icon.png` | App icons. |
+## Repository Structure
 
-### Phone app (`android/`)
-
-| File | Purpose |
-|------|---------|
-| `AndroidManifest.xml` | App metadata, permissions, launcher + share intents, cleartext traffic allowed. |
-| `src/com/sendmaster/MainActivity.java` | WebView host, share-intent handling, flick wiring, network transfer. |
-| `src/com/sendmaster/FlickService.java` | Accessibility service that watches for the wrist-flick gesture. |
-| `src/com/sendmaster/FlickDetector.java` | Sensor-based flick detection. |
-| `assets/index.html` | In-app web UI. |
-| `res/` | Icons, strings, styles. |
-
-### Tools (`tools/`)
-
-| File | Purpose |
-|------|---------|
-| `build-apk.sh` | Builds the APK with plain Android SDK tools (no Gradle). |
-| `make_icon.py` | Generates app icons (Pillow). |
-| `shot.sh` | Captures a phone screenshot via adb. |
+```text
+SonyKaSender/
+├── .github/workflows/ci.yml        # GitHub Actions CI (Node syntax check + Playwright E2E)
+├── .vscode/settings.json           # VS Code Java classpath (Android SDK API 35)
+├── android/
+│   ├── AndroidManifest.xml         # Permissions, share intents (SEND / SEND_MULTIPLE), accessibility service
+│   ├── assets/index.html           # Mobile WebView UI (Home, Flick Stage, Connect, From PC Inbox)
+│   ├── res/                        # Launcher mipmaps, strings, theme, accessibility XML
+│   └── src/com/sendmaster/
+│       ├── MainActivity.java       # WebView host, HTTP/UDP client, MediaStore downloads, 1 GB guard
+│       ├── FlickService.java       # Accessibility service for Gallery wrist-flick sharing
+│       └── FlickDetector.java      # Gyroscope + linear acceleration flick detector
+├── pc/
+│   ├── server.js                   # Zero-dependency HTTP, SSE, UDP, Range & 1 GB streaming server
+│   ├── desk/index.html             # Spatial PC desk UI, top navbar, Choose connection & Outbox drawer
+│   ├── install.html                # Separate /install (/get) phone sideload page
+│   ├── icon.ico / desk/icon.png    # Application icons
+│   └── *.vbs                       # Windows quiet launchers and stop script
+├── docs/images/                    # Real UI screenshots for documentation
+├── tests/test_desk_ui.py           # Automated Playwright E2E + responsive + API test suite
+├── tools/
+│   ├── build-apk.sh                # Plain Android SDK compiler/packager/signer (no Gradle)
+│   ├── make_icon.py                # Icon generator
+│   └── shot.sh                     # ADB screenshot helper
+├── build-pkg.json                  # SEA / executable metadata
+├── package.json                    # Project scripts (start, test)
+└── README.md                       # Documentation, architecture, and Scrum/Agile plan
+```
 
 ---
 
 ## Requirements
 
-- **PC:** Windows 10/11, [Node.js](https://nodejs.org) LTS (18+). No `npm install` needed.
-- **Phone:** Android 10 or newer.
-- **Network (Wi-Fi mode):** Phone and PC on the same Wi-Fi (private network, not guest/isolated).
-- **USB mode:** a USB cable + `adb` (Android platform tools) â€” no Wi-Fi required.
+- **PC:** Windows 10/11 (standalone `SendMaster.exe` requires **no** runtime; running from source requires [Node.js](https://nodejs.org) 18+).
+- **Phone:** Android 10 (API 29) through Android 15 (API 35).
+- **Connectivity (choose any):**
+  - **Wi-Fi:** Phone and PC on the same LAN (Private network profile in Windows Firewall, port `7777` TCP / `7778` UDP).
+  - **Tailscale:** Tailscale active on both PC and phone (`100.64.0.0/10`) — works across mobile data without Wi-Fi.
+  - **Bluetooth:** Bluetooth paired with Bluetooth Tethering / PAN enabled.
+  - **USB:** USB cable with USB Debugging enabled + `adb reverse tcp:7777 tcp:7777`.
 
 ---
 
-## Installation
+## Installation & Quick Start
 
-### PC (receiver)
+### Option A — Standalone Windows Executable (Recommended)
+1. Download `SendMaster.exe` from the [v1.2.0 Release](https://github.com/arqam66/share/releases/tag/v1.2.0).
+2. Run `SendMaster.exe` — it starts the receiver on port `7777`, creates a Desktop shortcut with the app icon, and opens the desk UI in your browser.
+3. Received files are saved locally in `C:\Users\<you>\Downloads\Send Master`.
 
-1. Install Node.js (LTS) from https://nodejs.org.
-2. Download `Send-Master-PC-1.2.0.zip` from the [Releases page](../../releases/latest) and extract it (e.g. `C:\Apps\Send Master`).
-3. Double-click `Send Master.vbs`. A desk window opens and the receiver starts in the background.
-4. If Windows Firewall asks, allow access on **private networks** (port 7777).
+### Option B — Run from Node.js Source
+1. Download `Send-Master-PC-1.2.0.zip` (or clone the repo).
+2. Run:
+   ```powershell
+   node pc/server.js
+   ```
+   Or double-click `pc/Send Master.vbs`.
 
-- Use `Send Master (background).vbs` to start without a window.
-- Use `Stop Send Master.vbs` to stop.
-
-Received files are saved to `Downloads\Send Master` (override with `SENDMASTER_DIR`).
-
-### Phone (app)
-
-1. Download `SendMaster.apk` from the [Releases page](../../releases/latest), or sideload from the PC at `http://<pc-ip>:7777/get`.
-2. Open the file; allow installs from your browser/file manager when prompted.
-3. If Play Protect warns, tap **More details â†’ Install anyway** (debug-signed).
-
----
-
-## Usage
-
-1. Open Send Master on the phone. Your PC appears in the list (auto-discovered). If not, type the PC's IP (e.g. `192.168.1.20`) and add it.
-2. Pick photos/files, or use **Share â†’ Flick to PC** from your gallery.
-3. Files land on the desk window. They are saved to `Downloads\Send Master` on the PC.
-
-### Desk controls
-
-- **Drag** a card to reposition; **scroll/pinch** to scale.
-- **Double-click** a card to open it with the default app.
-- **Right-click** to reveal in folder / remove from desk (files stay on disk).
-- **Save collection** copies selected cards into a new folder.
-- Text/links pasted or sent become note/link cards; links auto-open in the browser.
+### Android Phone App
+1. Download `SendMaster.apk` from the [v1.2.0 Release](https://github.com/arqam66/share/releases/tag/v1.2.0), or open `http://<pc-ip>:7777/install` (or `/get`) on your phone browser while `SendMaster.exe` is running on your PC.
+2. Tap **Download SendMaster.apk** and install it (tap **More details → Install anyway** if Play Protect prompts for debug-signed APKs).
 
 ---
 
-## Sharing without Wi-Fi
+## Usage & Transport Modes
 
-Send Master works over a USB cable â€” no Wi-Fi, no router, no internet. The phone talks to `127.0.0.1` and the PC forwards the port through ADB.
+1. **Choose connection (PC & Phone):**
+   - On the PC navbar, click **Choose connection** to inspect and copy your active **Wi-Fi**, **Tailscale**, **Bluetooth PAN**, or **USB** address.
+   - On Android, tap **Connect** in the top navbar, filter by transport (`All`, `Wi-Fi`, `Tailscale`, `Bluetooth`, `USB`), or add a custom IP (such as a Tailscale `100.x.x.x` address).
+2. **Send Phone → PC:**
+   - Tap **Photos & videos**, **Files**, or **Link or note** (or share from any app using **Share → Flick to PC**).
+   - Flick your wrist or swipe upward; cards fly onto the PC desk and save locally.
+3. **Send PC → Phone & Separate Downloads:**
+   - Drag and drop files onto the PC desk or click **Send to phone** in the navbar/dock.
+   - On Android, tap **From PC** in the top navbar and tap **Download** to stream files straight to `Downloads/Send Master` (or open `http://<pc-ip>:7777/downloads` in a phone browser).
 
-**On the PC (one-time setup):**
+### Sharing Without Wi-Fi (USB or Tailscale or Bluetooth)
 
 ```powershell
-# Install Android platform tools (adb) if you don't have them
+# USB Mode (Windows PowerShell)
 winget install Google.PlatformTools
-
-# Plug in the phone with USB debugging enabled, then forward the port
+adb devices
 adb reverse tcp:7777 tcp:7777
 ```
-
-Verify the phone is connected with `adb devices` (should list the device as `device`).
-
-**Then just use the app normally.** Discovery probes `127.0.0.1` first, so the PC shows up as "USB" automatically. To stop forwarding later: `adb reverse --remove tcp:7777`.
-
-> Tip: `adb reverse` survives until the cable is unplugged or the phone reboots. Re-run it after reconnecting.
+Once forwarded, the phone automatically detects the PC at `127.0.0.1` (`USB`). To remove forwarding later: `adb reverse --remove tcp:7777`.
 
 ---
 
-## Configuration (environment variables)
+## HTTP API & Configuration
+
+### Environment Variables
 
 | Variable | Default | Purpose |
 |----------|---------|---------|
-| `SENDMASTER_DIR` | `Downloads\Send Master` | Where received files are saved. |
-| `SKS_PORT` | `7777` | HTTP port the receiver listens on. |
-| `SKS_NAME` | `<username>'s PC` | Display name shown to the phone. |
+| `SENDMASTER_DIR` | `~/Downloads/Send Master` | Directory where received files and `.outbox` are stored. |
+| `SKS_PORT` | `7777` | HTTP server port. |
+| `SKS_NAME` | `<username>'s PC` | Display name advertised over `/api/info` and UDP `7778`. |
+| `SKS_NO_BROWSER` | unset | Set to `1` to disable auto-opening the browser on start. |
+| `SKS_NO_SHORTCUT` | unset | Set to `1` to skip Desktop shortcut creation on Windows. |
 
-Example (PowerShell):
+### Core Endpoints
 
-```powershell
-$env:SENDMASTER_DIR = "D:\Received"; $env:SKS_PORT = "8080"; node pc\server.js
-```
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/` or `/desk` | `GET` | Main spatial PC desk UI. |
+| `/install` or `/get` | `GET` | Separate APK install page. |
+| `/downloads` | `GET` | Separate mobile-friendly downloads page for queued PC files. |
+| `/SendMaster.apk` | `GET` | Serves the Android APK (from disk or embedded SEA asset). |
+| `/api/info` | `GET` | Returns `{app, name, port, ips, transports}`. |
+| `/api/announce` | `POST` | Pre-announces an incoming upload (enforces 1 GB `413 too_large`). |
+| `/api/upload` | `POST` | Streams raw upload bytes to disk (1 GB max cap). |
+| `/api/push` | `POST` | Queues a PC file (≤ 1 GB) or text/link into the phone outbox. |
+| `/api/outbox` | `GET` | Lists queued PC → Phone items. |
+| `/files/<name>` / `/outbox/<name>` | `GET` | Streams files with `Range` (`206`) and `?download=1` (`Content-Disposition: attachment`). |
+| `/health` | `GET` | Health probe returning `{status: "ok", app: "SendMaster", uptime, port}`. |
 
 ---
 
-## Building from source
+## Agile & Scrum Engineering Plan
 
-### PC receiver
+Send Master is organized and delivered using an iterative **Scrum** cadence with two-week (or milestone-boxed) Sprints, maintaining a working, tested increment (`SendMaster.exe` + `SendMaster.apk` + CI) at the end of every Sprint.
 
-No build step â€” just run:
+### Scrum Roles & Ceremonies
+
+| Role / Ceremony | Responsibility & Cadence |
+|---|---|
+| **Product Owner** | Prioritizes the Product Backlog, defines acceptance criteria (no-cloud privacy, 1 GB max streaming, cross-transport reachability), and accepts Sprint increments. |
+| **Scrum Master** | Removes blockers (TLS/proxy CI issues, Android SDK toolchain setup, Java IDE classpath diagnostics) and protects Sprint focus. |
+| **Engineering Team** | Cross-functional delivery across Node.js backend (`pc/server.js`), web UI (`pc/desk/index.html`, `pc/install.html`), Android (`MainActivity.java`), and Playwright QA (`tests/test_desk_ui.py`). |
+| **Sprint Planning** | Selects top backlog items sized in Fibonacci Story Points (`1, 2, 3, 5, 8`) and commits to a Sprint Goal. |
+| **Daily Sync** | Inspects progress toward the Sprint Goal, unblocks integration issues between Android and PC endpoints, and tracks remaining work. |
+| **Sprint Review** | Live Playwright E2E demonstration + APK/EXE build verification against real user journeys. |
+| **Sprint Retrospective** | Captures root causes (e.g., catching `Content-Length` vs `size` header mismatch early in E2E tests, clamping mobile layouts) into automated regression checks. |
+
+### Agile Delivery Lifecycle
+
+```mermaid
+flowchart LR
+    PB["Product Backlog<br/>(Prioritized User Stories)"] --> SP["Sprint Planning<br/>(Capacity & Story Points)"]
+    SP --> SB["Sprint Backlog<br/>(2-Week / Feature Iteration)"]
+    SB --> DEV["Build & Pair<br/>(PC + Android + SEA)"]
+    DEV --> QA["Automated Gate<br/>(javac -Werror + Playwright E2E)"]
+    QA --> REV["Sprint Review<br/>(Release v1.x Tag + Assets)"]
+    REV --> RET["Retrospective<br/>(Harden Tests & Tooling)"]
+    RET --> PB
+```
+
+### Product Backlog & Sprint History
+
+| Sprint | Epic / User Story | Points | Acceptance Criteria | Status |
+|---|---|---|---|---|
+| **Sprint 1** | **Core LAN Flick Transfer:** As a user, I can discover my PC via UDP `7778` and flick photos, videos, links, and notes to a spatial desk UI. | 8 | UDP discovery, `/api/announce`, `/api/upload`, SSE landing animations, `Downloads\Send Master` persistence. | Done |
+| **Sprint 2** | **Standalone Windows `.exe` & USB Mode:** As a user without Node.js or Wi-Fi, I can double-click `SendMaster.exe` or connect via `adb reverse`. | 5 | Node.js SEA single executable with embedded icon + assets, `127.0.0.1` probe, Desktop shortcut. | Done |
+| **Sprint 3** | **Bidirectional Outbox, Transports & Unslop UI:** As a user, I can pick **Wi-Fi / Tailscale / Bluetooth / USB** in the navbar, push files PC → Phone, and download on mobile. | 8 | Top navbar **Choose connection** + **Connect**, `/api/push` & `/api/outbox`, Android **From PC** `MediaStore` downloader, dark graphite Unslop UI. | Done |
+| **Sprint 4** | **Separate Download Sections, 1 GB Cap & Quality Gates:** As a user, I have standalone `/install` & `/downloads` routes, strict 1 GB protection, and zero Java/CI warnings. | 5 | `/install` & `/downloads` separated and bundled in SEA, `413 too_large` on >1 GB, `javac -Xlint:all -Werror` = 0, responsive `390x844` layout, CI green, Release `v1.2.0`. | Done |
+
+**Total Delivered Velocity:** 26 Story Points across 4 Sprints (average `6.5 pts / sprint`).
+
+### Definition of Ready (DoR) & Definition of Done (DoD)
+
+- **Definition of Ready (before entering a Sprint):**
+  - User story has clear input/output contracts across PC (`pc/server.js`) and Android (`MainActivity.java`), plus an explicit failure mode (e.g., `413 too_large`, offline fallback).
+  - Target UI behavior is specified without decorative slop and covers desktop (`1440×900`) and mobile (`390×844`) viewports.
+- **Definition of Done (before closing a Sprint / tagging a Release):**
+  - `node --check pc/server.js` passes cleanly.
+  - `javac --release 17 -Xlint:all -Werror` compiles all Android Java sources with **0 errors and 0 warnings**.
+  - `apksigner verify` passes on `SendMaster.apk`.
+  - `python tests/test_desk_ui.py` passes against **both** `node pc/server.js` and the built `SendMaster.exe` with zero console/page errors and zero horizontal overflow.
+  - Multi-MB photo, video (`206` Range), and PDF transfers pass SHA-256 integrity checks.
+  - GitHub Actions CI is green on `main`, and release assets (`SendMaster.exe`, `SendMaster.apk`, `Send-Master-PC-<ver>.zip`) are published with SHA-256 checksums.
+
+### Risk & Mitigation Register
+
+| Risk | Impact | Mitigation |
+|---|---|---|
+| Files > 1 GB exhausting disk or timing out | High | `MAX_FILE_SIZE = 1 GB` checked on `/api/announce`, `Content-Length`, query `size`, and live byte stream (`streamToFile`); `server.requestTimeout = 0`. |
+| Windows proxy interfering with localhost test probes | Medium | `tests/test_desk_ui.py` uses `ProxyHandler({})` on `127.0.0.1:7777/health`. |
+| Android OS version differences (API 29–35) | Medium | Explicit SDK guards (`Build.VERSION.SDK_INT >= 33` for `ACTION_PICK_IMAGES` / typed `Parcelable`, `>= 31` for `VibratorManager`, `MediaStore.Downloads` for scoped storage). |
+| Missing assets inside standalone `.exe` | High | `build/sea-config.json` bundles `desk.html`, `install.html`, `icon.png`, `icon.ico`, and `SendMaster.apk` inside the SEA blob. |
+
+---
+
+## Testing
+
+Run the automated Playwright UI, API, and 1 GB cap suite (auto-starts `pc/server.js` if not already running):
+
+```powershell
+pip install playwright
+playwright install chromium
+python tests/test_desk_ui.py
+```
+
+The test suite verifies:
+- `/` desk UI load, zero console/page errors, and zero horizontal overflow across `390×844`, `768×1024`, and `1440×900`
+- Separate `/install`, `/get`, and `/downloads` pages
+- Navbar **Choose connection** (`#bConn` → `#connPop`) transport switching
+- Phone → PC announce + upload + `/files/*?download=1` (`Content-Disposition: attachment`)
+- PC → Phone `/api/push` + `/api/outbox` + `/outbox/*?download=1` + `/api/outbox/remove`
+- Strict 1 GB cap (`413 too_large` on `/api/announce`, `/api/upload`, and `/api/push`)
+- Android `android/assets/index.html` smoke test
+
+---
+
+## Building from Source
+
+### PC Receiver
+
+Run directly:
 
 ```bash
 node pc/server.js
@@ -206,74 +329,22 @@ node pc/server.js
 
 Integrity (v1.2.0): `pc/server.js` SHA-256 = `124ac04cb1d67b23a6c79bc2cfb58711e4a472747c86d7267247827fb9e0877a`
 
+### Standalone Windows `.exe` (Node.js SEA)
+
+```powershell
+node --experimental-sea-config build/sea-config.json
+Copy-Item (Get-Command node).Source build/SendMaster.exe -Force
+# Optional icon embedding via rcedit before postject injection
+npx --yes postject build/SendMaster.exe NODE_SEA_BLOB build/sea-prep.blob --sentinel-fuse NODE_SEA_FUSE_fce680ab2cc467b6e072b8b5df1996b2
+```
+
 ### Android APK
 
-Requires the Android SDK + JDK 17. Edit SDK/JDK paths at the top of `tools/build-apk.sh`, then:
+Requires the Android SDK (Platform 35 + Build-Tools 35.0.0) and JDK 17:
 
 ```bash
 bash tools/build-apk.sh
 ```
-
-Output: `SendMaster.apk` (debug-signed). First run creates `tools/sendmaster-debug.keystore`.
-
-### Regenerate icons
-
-```bash
-python tools/make_icon.py .   # writes pc/icon.ico, pc/desk/icon.png, android icons
-```
-
----
-
-## HTTP API (for integration)
-
-| Method | Path | Description |
-|--------|------|-------------|
-| GET | `/` / `/desk` | Desk window HTML. |
-| GET | `/events` | SSE stream of `incoming`, `progress`, `landed`, `failed`, `hello`. |
-| GET | `/api/info` | `{ app, name, port, ips }`. |
-| GET | `/api/desk` | Current desk state. |
-| POST | `/api/announce` | Announce an incoming file (starts flight). |
-| POST | `/api/upload?id=&name=&mime=` | Stream file bytes (raw body, no multipart). |
-| POST | `/api/text` | Send a text/link note. |
-| GET | `/files/<name>` | Serve a received file (range requests supported). |
-| GET | `/install` / `/get` | Phone install/download page (served from its own file). |
-| GET | `/SendMaster.apk` | APK download (if present beside `pc/`). |
-| POST | `/api/open`, `/api/reveal`, `/api/remove`, `/api/save-folder`, `/api/open-dir` | Desk actions (localhost only). |
-
-Discovery: UDP broadcast `SKS?` on port 7778 â†’ JSON reply `{ app, name, port, ips }`.
-
----
-
-## Testing
-
-```bash
-# Syntax check
-node --check pc/server.js
-
-# Playwright UI suite (server must be running on :7777)
-python tests/test_desk_ui.py
-```
-
-The suite covers: desk/install page load, no console errors, API info, announceâ†’uploadâ†’land flow, file serving, card removal, responsive overflow, SSE reachability.
-
----
-
-## Troubleshooting
-
-- **PC not showing on the phone:** both must be on the same Wi-Fi (or USB-forwarded); receiver running; Windows Firewall allows port 7777 on private networks. Guest/isolated Wi-Fi blocks discovery.
-- **Port already in use:** another Send Master instance is running â€” use `Stop Send Master.vbs`, or set `SKS_PORT`.
-- **Files not saving:** check `SENDMASTER_DIR` points to a writable folder; the receiver creates it on start.
-- **Play Protect warning:** expected for debug-signed APKs â€” tap **More details â†’ Install anyway**.
-- **Transfer over 1 GB:** sends larger than 1 GB are refused with `413 too_large`. Split oversized files or keep them under the cap.
-- **Large file stalls:** keep the screen on; uploads stream with progress. Re-sending overwrites via unique naming (`file (2).ext`).
-- **USB mode not connecting:** re-run `adb reverse tcp:7777 tcp:7777`; confirm `adb devices` lists the phone; ensure USB debugging is enabled.
-
----
-
-## Uninstall
-
-- **Phone:** uninstall like any app.
-- **PC:** run `Stop Send Master.vbs`, then delete the folder.
 
 ---
 
@@ -281,33 +352,18 @@ The suite covers: desk/install page load, no console errors, API info, announce�
 
 ### v1.2.0 (current)
 
-- **Tag:** `v1.2.0` â€” https://github.com/arqam66/share/releases/tag/v1.2.0
-- **Phone:** `SendMaster.apk` (Android 10+, debug-signed) â€” build with `bash tools/build-apk.sh`
-- **PC (Node):** `Send-Master-PC-1.2.0.zip` (Node.js receiver + desk window)
-- **PC (exe):** `SendMaster.exe` (standalone Windows executable, no Node required)
-
-**Changelog (v1.2.0)**
-- Separate install (`/install`, alias `/get`) and downloads (`/downloads`) sections.
-- Bidirectional Phone â†” PC transfer (`Send to phone` outbox + Android `From PC` inbox) and `?download=1` attachment downloads.
-- Professional top navbar with **Choose connection** picker for Wi-Fi, Tailscale, Bluetooth PAN, and USB (`127.0.0.1`).
-- Strict 1 GB max transfer cap (`413 too_large` on oversized files) with zero-buffering streaming.
-- Zero Java warnings (`-Xlint:all -Werror` clean) and embedded `.exe` app icon + APK asset.
-
-### Release process
-
-1. Bump `versionName`/`versionCode` in `android/AndroidManifest.xml` and `--version-name` in `tools/build-apk.sh`.
-2. Run `bash tools/build-apk.sh` â†’ `SendMaster.apk`.
-3. Zip the `pc/` folder as `Send-Master-PC-<version>.zip`.
-4. Tag: `git tag v<version> && git push origin v<version>`.
-5. Create a GitHub Release from the tag and attach the APK + ZIP.
+- **Tag:** `v1.2.0` — https://github.com/arqam66/share/releases/tag/v1.2.0
+- **Phone:** `SendMaster.apk` (Android 10–15, `versionCode 3`) — build with `bash tools/build-apk.sh`
+- **PC (exe):** `SendMaster.exe` (standalone Windows executable with embedded icon + APK, no Node.js required)
+- **PC (Node):** `Send-Master-PC-1.2.0.zip` (Node.js receiver, desk UI, and install page)
 
 ---
 
 ## License
 
-MIT â€” see [LICENSE](LICENSE).
+MIT — see [LICENSE](LICENSE).
 
-## Source & support
+## Source & Support
 
 - Source: https://github.com/arqam66/share
-- Questions/bugs: open an issue on GitHub.
+- Questions or bug reports: open an issue on GitHub.
